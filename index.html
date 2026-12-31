@@ -1,4 +1,3 @@
-```html
 <!DOCTYPE html>
 <html lang="tr" class="dark">
 <head>
@@ -1235,24 +1234,49 @@ match /{document=**} {
       return String(v);
     }
 
-    function normalizeUserDoc(id, d) {
-      const tierRaw = String(d.subscriptionTier || d.tier || (d.isPro ? 'pro' : 'free')).toLowerCase();
+    function normalizeUserDoc(id, d, avatarDoc = null) {
+      const merged = { ...(avatarDoc || {}), ...(d || {}) };
+      const subObj = (merged.subscription && typeof merged.subscription === 'object') ? merged.subscription : {};
+      const rawTier = merged.subscriptionTier ?? avatarDoc?.subscriptionTier ?? subObj.tier ?? merged.tier ?? merged.membershipTier ?? '';
+      const rawPlan = merged.subscriptionPlan ?? avatarDoc?.subscriptionPlan ?? subObj.plan ?? merged.plan ?? '';
+      const rawSource = merged.subscriptionSource ?? avatarDoc?.subscriptionSource ?? subObj.source ?? merged.platform ?? 'none';
+      const rawExpMs = Number(merged.subscriptionExpiresAtMs ?? avatarDoc?.subscriptionExpiresAtMs ?? subObj.expiresAtMs ?? merged.proUntilMs ?? 0);
+      const rawStatus = String(merged.subscriptionStatus ?? subObj.status ?? '').toLowerCase();
+
+      const tierStr = String(rawTier).toLowerCase();
+      const planStr = String(rawPlan).toLowerCase();
+      const hasProKeyword = /(pro|premium|plus|vip|paid|unlimited|founder|lifetime|yearly|annual|monthly)/i.test(tierStr);
+      const hasActivePlan = planStr && !['none', 'free', 'null', 'undefined', '-'].includes(planStr);
+      const hasActiveExpiry = rawExpMs > Date.now();
+      const isProFlag = Boolean(
+        merged.isPro === true || avatarDoc?.isPro === true || merged.pro === true ||
+        merged.hasPro === true || merged.isPremium === true ||
+        hasProKeyword ||
+        (['active', 'trialing', 'pro', 'premium'].includes(rawStatus)) ||
+        (hasActiveExpiry && tierStr !== 'free') ||
+        (hasActivePlan && tierStr !== 'free')
+      );
+
+      let displayPlan = rawPlan || (isProFlag ? (tierStr.includes('month') ? 'monthly' : tierStr.includes('life') ? 'lifetime' : 'annual') : 'none');
+      if (String(displayPlan).toLowerCase() === 'yearly') displayPlan = 'annual';
+
       return {
-        ...d,
+        ...merged,
         id,
-        displayName: d.displayName || d.name || d.username || d.fullName || (d.email ? d.email.split('@')[0] : id),
-        email: d.email || '-',
-        city: d.city || d.region || d.location || d.country || '-',
-        lang: (d.lang || d.language || d.preferredLanguage || 'tr').toLowerCase().slice(0, 2),
-        appVersion: d.appVersion || d.appVersionCode || d.versionCode || '-',
-        subscriptionTier: tierRaw.includes('pro') ? 'pro' : 'free',
-        subscriptionPlan: d.subscriptionPlan || d.plan || (tierRaw.includes('pro') ? 'annual' : 'none'),
-        subscriptionSource: d.subscriptionSource || d.platform || 'none',
-        subscriptionExpiresAt: d.subscriptionExpiresAtMs ? new Date(Number(d.subscriptionExpiresAtMs)).toISOString().slice(0, 10) : (d.subscriptionExpiresAt || '-'),
-        isBlocked: Boolean(d.isBlocked ?? d.blocked ?? (d.status === 'blocked')),
-        isOnline: Boolean(d.isOnline ?? d.online ?? d.isRiding ?? false),
-        totalKm: Number(d.totalKm ?? d.totalDistanceKm ?? d.distanceKm ?? 0),
-        lastActive: formatTs(d.lastActiveAt || d.lastSeenAt || d.updatedAt || d.lastActive)
+        displayName: merged.displayName || merged.name || merged.username || merged.fullName || (merged.email ? merged.email.split('@')[0] : id),
+        email: merged.email || avatarDoc?.email || '-',
+        city: merged.city || merged.region || merged.location || merged.country || '-',
+        lang: (merged.lang || merged.language || merged.preferredLanguage || 'tr').toLowerCase().slice(0, 2),
+        appVersion: merged.appVersion || merged.appVersionCode || merged.versionCode || '-',
+        subscriptionTier: isProFlag ? 'pro' : 'free',
+        subscriptionPlan: isProFlag ? String(displayPlan) : 'none',
+        subscriptionSource: String(rawSource || 'none'),
+        subscriptionExpiresAt: rawExpMs > 0 ? new Date(rawExpMs).toISOString().slice(0, 10) : (merged.subscriptionExpiresAt || '-'),
+        _rawSubInfo: `tier=${rawTier || '-'} | plan=${rawPlan || '-'} | source=${rawSource || '-'} | expMs=${rawExpMs || 0}`,
+        isBlocked: Boolean(merged.isBlocked ?? merged.blocked ?? (merged.status === 'blocked')),
+        isOnline: Boolean(merged.isOnline ?? merged.online ?? merged.isRiding ?? false),
+        totalKm: Number(merged.totalKm ?? merged.totalDistanceKm ?? merged.distanceKm ?? 0),
+        lastActive: formatTs(merged.lastActiveAt || merged.lastSeenAt || merged.updatedAt || merged.lastActive)
       };
     }
 
@@ -1346,14 +1370,21 @@ match /{document=**} {
       if (!isLiveMode || !fbDb || !FB) return;
       state = buildEmptyLiveState();
       const errors = [];
+      // Önce avatars koleksiyonunu oku (Pro yetkisi users + avatars üzerinde tutulabilir)
+      const avatarsMap = {};
+      try {
+        const avSnap = await FB.getDocs(FB.query(FB.collection(fbDb, 'avatars'), FB.limit(500)));
+        avSnap.docs.forEach(d => { avatarsMap[d.id] = d.data() || {}; });
+      } catch (e) {}
+
       const cols = ['users', 'rides', 'groupRides', 'voiceRooms', 'world_active_riders', 'world_stats', 'challenges', 'support_tickets', 'app_config', 'admin_notifications', 'wearPairingCodes'];
 
       for (const col of cols) {
         try {
-          const snap = await FB.getDocs(FB.query(FB.collection(fbDb, col), FB.limit(300)));
+          const snap = await FB.getDocs(FB.query(FB.collection(fbDb, col), FB.limit(500)));
           const rows = snap.docs.map(d => {
             const data = d.data() || {};
-            if (col === 'users') return normalizeUserDoc(d.id, data);
+            if (col === 'users') return normalizeUserDoc(d.id, data, avatarsMap[d.id]);
             if (col === 'rides') return normalizeRideDoc(d.id, data);
             return { id: d.id, ...data };
           });
@@ -1363,57 +1394,94 @@ match /{document=**} {
         }
       }
 
-      // Alt koleksiyonlar: users/{uid}/bikes ve users/{uid}/wear_rides
-      try {
-        const bikeSnap = await FB.getDocs(FB.query(FB.collectionGroup(fbDb, 'bikes'), FB.limit(300)));
-        state.bikes = bikeSnap.docs.map(d => {
-          const data = d.data() || {};
-          const parentUid = d.ref.parent?.parent?.id || data.userId || '-';
-          const owner = state.users.find(u => u.id === parentUid);
-          return {
-            ...data,
-            id: d.id,
-            userId: parentUid,
-            ownerName: owner?.displayName || data.ownerName || parentUid,
-            name: data.name || data.model || data.brand || d.id,
-            category: data.category || data.type || 'Bisiklet',
-            chainKm: Number(data.chainKm ?? 0),
-            tireKm: Number(data.tireKm ?? 0),
-            brakeKm: Number(data.brakeKm ?? 0)
-          };
+      // Sanal Garaj: users/{uid}/bikes (önce collectionGroup, boş veya hata ise TÜM kullanıcılar için paralel alt koleksiyon okuma)
+      const bikeMap = new Map();
+      const addBikeRow = (id, parentUid, data) => {
+        const owner = state.users.find(u => u.id === parentUid);
+        const key = `${parentUid}__${id}`;
+        if (bikeMap.has(key)) return;
+        bikeMap.set(key, {
+          ...data,
+          id,
+          userId: parentUid,
+          ownerName: owner?.displayName || data.ownerName || parentUid,
+          name: data.name || data.model || data.brand || data.nickname || id,
+          category: data.category || data.bikeCategory || data.type || 'Bisiklet',
+          chainKm: Number(data.chainKm ?? data.chainWearKm ?? 0),
+          tireKm: Number(data.tireKm ?? data.tireWearKm ?? 0),
+          brakeKm: Number(data.brakeKm ?? data.brakeWearKm ?? 0)
         });
-      } catch (e) {
-        // Fallback: ilk 30 kullanıcının bikes alt koleksiyonunu oku
-        for (const u of state.users.slice(0, 30)) {
-          try {
-            const bSnap = await FB.getDocs(FB.collection(fbDb, 'users', u.id, 'bikes'));
-            bSnap.docs.forEach(d => {
-              const data = d.data() || {};
-              state.bikes.push({
-                ...data, id: d.id, userId: u.id, ownerName: u.displayName,
-                name: data.name || data.model || d.id, category: data.category || data.type || 'Bisiklet',
-                chainKm: Number(data.chainKm ?? 0), tireKm: Number(data.tireKm ?? 0), brakeKm: Number(data.brakeKm ?? 0)
-              });
-            });
-          } catch (ie) {}
-        }
-      }
+      };
 
       try {
-        const wearSnap = await FB.getDocs(FB.query(FB.collectionGroup(fbDb, 'wear_rides'), FB.limit(200)));
-        state.wear_rides = wearSnap.docs.map(d => {
+        const bikeSnap = await FB.getDocs(FB.query(FB.collectionGroup(fbDb, 'bikes'), FB.limit(500)));
+        bikeSnap.docs.forEach(d => {
           const data = d.data() || {};
           const parentUid = d.ref.parent?.parent?.id || data.userId || '-';
-          const owner = state.users.find(u => u.id === parentUid);
-          return {
-            ...data, id: d.id, userId: parentUid, userName: owner?.displayName || parentUid,
-            platform: data.platform || 'Wear OS / watchOS',
-            distanceKm: Number(data.distanceKm ?? ((data.distanceMeters || 0) / 1000) ?? 0),
-            syncedToPhone: Boolean(data.syncedToPhone),
-            recordedAt: formatTs(data.createdAt || data.startTimeMs)
-          };
+          addBikeRow(d.id, parentUid, data);
         });
       } catch (e) {}
+
+      if (bikeMap.size === 0 && state.users.length > 0) {
+        const batchSize = 20;
+        for (let i = 0; i < state.users.length; i += batchSize) {
+          const chunk = state.users.slice(i, i + batchSize);
+          await Promise.allSettled(chunk.map(async u => {
+            if (Array.isArray(u.bikes)) {
+              u.bikes.forEach((b, idx) => addBikeRow(b.id || `arr_${idx}`, u.id, b));
+            }
+            try {
+              const bSnap = await FB.getDocs(FB.collection(fbDb, 'users', u.id, 'bikes'));
+              bSnap.docs.forEach(d => addBikeRow(d.id, u.id, d.data() || {}));
+            } catch (ie) {}
+          }));
+        }
+      }
+      // Kök bikes koleksiyonu (eski kayıt varsa)
+      if (bikeMap.size === 0) {
+        try {
+          const rootBikeSnap = await FB.getDocs(FB.query(FB.collection(fbDb, 'bikes'), FB.limit(300)));
+          rootBikeSnap.docs.forEach(d => {
+            const data = d.data() || {};
+            addBikeRow(d.id, data.userId || data.uid || '-', data);
+          });
+        } catch (e) {}
+      }
+      state.bikes = Array.from(bikeMap.values());
+
+      // Saat sürüşleri: users/{uid}/wear_rides
+      const wearMap = new Map();
+      const addWearRow = (id, parentUid, data) => {
+        const owner = state.users.find(u => u.id === parentUid);
+        const key = `${parentUid}__${id}`;
+        if (wearMap.has(key)) return;
+        wearMap.set(key, {
+          ...data, id, userId: parentUid, userName: owner?.displayName || parentUid,
+          platform: data.platform || 'Wear OS / watchOS',
+          distanceKm: Number(data.distanceKm ?? ((data.distanceMeters || 0) / 1000) ?? 0),
+          syncedToPhone: Boolean(data.syncedToPhone),
+          recordedAt: formatTs(data.createdAt || data.startTimeMs)
+        });
+      };
+      try {
+        const wearSnap = await FB.getDocs(FB.query(FB.collectionGroup(fbDb, 'wear_rides'), FB.limit(300)));
+        wearSnap.docs.forEach(d => {
+          const data = d.data() || {};
+          addWearRow(d.id, d.ref.parent?.parent?.id || data.userId || '-', data);
+        });
+      } catch (e) {}
+      if (wearMap.size === 0 && state.users.length > 0) {
+        for (let i = 0; i < state.users.length; i += 20) {
+          const chunk = state.users.slice(i, i + 20);
+          await Promise.allSettled(chunk.map(async u => {
+            try {
+              const wSnap = await FB.getDocs(FB.collection(fbDb, 'users', u.id, 'wear_rides'));
+              wSnap.docs.forEach(d => addWearRow(d.id, u.id, d.data() || {}));
+            } catch (ie) {}
+          }));
+        }
+      }
+      state.wear_rides = Array.from(wearMap.values());
 
       // app_config yoksa güvenli boş varsayılanları bellekte tut (DB'ye yazmadan)
       if (!state.app_config.find(x => x.id === 'global')) {
@@ -1840,6 +1908,7 @@ match /{document=**} {
             <div class="p-3 rounded-xl bg-slate-950/70 border border-slate-800"><span class="text-slate-400 block">Şehir / Dil</span><span class="text-white">${escapeHtml(u.city)} • ${escapeHtml((u.lang||'tr').toUpperCase())}</span></div>
             <div class="p-3 rounded-xl bg-slate-950/70 border border-slate-800"><span class="text-slate-400 block">Toplam Mesafe</span><span class="text-white font-bold">${Number(u.totalKm||0).toLocaleString('tr-TR')} km</span></div>
           </div>
+          ${u._rawSubInfo ? `<div class="p-2.5 rounded-xl bg-slate-950/80 border border-slate-800 text-[11px] font-mono text-slate-400 break-all">Ham Abonelik: ${escapeHtml(u._rawSubInfo)}</div>` : ''}
           <div>
             <div class="text-xs font-bold text-slate-300 mb-1.5">Sanal Garaj (${userBikes.length} Bisiklet)</div>
             <div class="space-y-1.5">${userBikes.map(b => `<div class="p-2.5 rounded-xl bg-slate-950/60 border border-slate-800 text-xs flex justify-between"><span class="text-white font-medium">${escapeHtml(b.name)} (${escapeHtml(b.category)})</span><span class="text-slate-400">Zincir: ${b.chainKm} km</span></div>`).join('') || '<div class="text-xs text-slate-500">Kayıtlı bisiklet yok.</div>'}</div>
@@ -2875,11 +2944,18 @@ match /{document=**} {
         persistState(); renderDeployChecklist();
       });
       document.getElementById('downloadIndexHtmlBtn').addEventListener('click', () => {
-        const html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+        const clone = document.documentElement.cloneNode(true);
+        const ag = clone.querySelector('#authGate');
+        const sh = clone.querySelector('#erpShell');
+        if (ag) ag.classList.remove('hidden');
+        if (sh) sh.classList.add('hidden');
+        const tc = clone.querySelector('#toastContainer');
+        if (tc) tc.innerHTML = '';
+        const html = '<!DOCTYPE html>\n' + clone.outerHTML;
         const blob = new Blob([html], { type: 'text/html;charset=utf-8;' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a'); a.href = url; a.download = 'index.html'; a.click(); URL.revokeObjectURL(url);
-        showToast('index.html GitHub Pages için indirildi.', 'success');
+        showToast('Temiz index.html GitHub Pages için indirildi.', 'success');
       });
 
       // Backup Export / Import & CSV
