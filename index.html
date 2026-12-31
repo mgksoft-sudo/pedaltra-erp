@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="tr" class="dark">
 <head>
@@ -10,10 +11,17 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <!-- Firebase v10 Compat SDK (GitHub Pages canlı bağlantı için) -->
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <!-- Firebase v10 Modular SDK Bridge (Named Firestore DB ID tam desteği) -->
+  <script type="module">
+    import { initializeApp, getApps, getApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+    import { getAuth, signInWithEmailAndPassword, signInWithPopup, GoogleAuthProvider, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+    import { getFirestore, collection, collectionGroup, doc, getDocs, setDoc, deleteDoc, query, limit } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+    window.PTFirebase = {
+      initializeApp, getApps, getApp,
+      getAuth, signInWithEmailAndPassword, signInWithPopup, GoogleAuthProvider, signOut,
+      getFirestore, collection, collectionGroup, doc, getDocs, setDoc, deleteDoc, query, limit
+    };
+  </script>
   <script>
     tailwind.config = {
       darkMode: 'class',
@@ -1193,18 +1201,94 @@ match /{document=**} {
       try { return JSON.parse(raw); } catch (e) { return null; }
     }
 
+    function buildEmptyLiveState() {
+      return {
+        users: [],
+        rides: [],
+        bikes: [],
+        wear_rides: [],
+        wearPairingCodes: [],
+        groupRides: [],
+        voiceRooms: [],
+        world_active_riders: [],
+        world_stats: [],
+        challenges: [],
+        support_tickets: [],
+        app_config: [],
+        admin_notifications: [],
+        audit_logs: state.audit_logs || [],
+        deployChecklistDone: state.deployChecklistDone || [false, false, false, false, false]
+      };
+    }
+
+    function formatTs(v) {
+      if (!v) return '-';
+      if (typeof v === 'object' && typeof v.toDate === 'function') {
+        try { return v.toDate().toLocaleString('tr-TR'); } catch (e) {}
+      }
+      if (typeof v === 'object' && typeof v.seconds === 'number') {
+        return new Date(v.seconds * 1000).toLocaleString('tr-TR');
+      }
+      if (typeof v === 'number' && v > 100000000000) {
+        return new Date(v).toLocaleString('tr-TR');
+      }
+      return String(v);
+    }
+
+    function normalizeUserDoc(id, d) {
+      const tierRaw = String(d.subscriptionTier || d.tier || (d.isPro ? 'pro' : 'free')).toLowerCase();
+      return {
+        ...d,
+        id,
+        displayName: d.displayName || d.name || d.username || d.fullName || (d.email ? d.email.split('@')[0] : id),
+        email: d.email || '-',
+        city: d.city || d.region || d.location || d.country || '-',
+        lang: (d.lang || d.language || d.preferredLanguage || 'tr').toLowerCase().slice(0, 2),
+        appVersion: d.appVersion || d.appVersionCode || d.versionCode || '-',
+        subscriptionTier: tierRaw.includes('pro') ? 'pro' : 'free',
+        subscriptionPlan: d.subscriptionPlan || d.plan || (tierRaw.includes('pro') ? 'annual' : 'none'),
+        subscriptionSource: d.subscriptionSource || d.platform || 'none',
+        subscriptionExpiresAt: d.subscriptionExpiresAtMs ? new Date(Number(d.subscriptionExpiresAtMs)).toISOString().slice(0, 10) : (d.subscriptionExpiresAt || '-'),
+        isBlocked: Boolean(d.isBlocked ?? d.blocked ?? (d.status === 'blocked')),
+        isOnline: Boolean(d.isOnline ?? d.online ?? d.isRiding ?? false),
+        totalKm: Number(d.totalKm ?? d.totalDistanceKm ?? d.distanceKm ?? 0),
+        lastActive: formatTs(d.lastActiveAt || d.lastSeenAt || d.updatedAt || d.lastActive)
+      };
+    }
+
+    function normalizeRideDoc(id, d) {
+      return {
+        ...d,
+        id,
+        title: d.title || d.name || d.routeName || `Sürüş ${id.slice(0, 6)}`,
+        userId: d.userId || d.uid || '-',
+        userName: d.userName || d.riderName || d.displayName || d.userId || '-',
+        distanceKm: Number(d.distanceKm ?? d.distance ?? ((d.distanceMeters || 0) / 1000) ?? 0),
+        avgSpeedKmh: Number(d.avgSpeedKmh ?? d.avgSpeed ?? 0),
+        source: d.source || d.platform || d.deviceType || 'android',
+        visibility: d.visibility || (d.isPublic === false ? 'private' : 'public'),
+        date: d.date || (d.startTimeMs ? new Date(Number(d.startTimeMs)).toISOString().slice(0, 10) : formatTs(d.createdAt || d.timestamp))
+      };
+    }
+
     function initFirebaseIfConfigured() {
       const cfg = getSavedFirebaseConfig();
-      if (!cfg || !cfg.apiKey || !cfg.projectId || !window.firebase) return false;
+      const FB = window.PTFirebase;
+      if (!cfg || !cfg.apiKey || !cfg.projectId || !FB) return false;
       try {
-        if (!firebase.apps.length) fbApp = firebase.initializeApp(cfg);
-        else fbApp = firebase.app();
-        fbAuth = firebase.auth();
+        fbApp = FB.getApps().length ? FB.getApp() : FB.initializeApp({
+          apiKey: cfg.apiKey,
+          authDomain: cfg.authDomain,
+          projectId: cfg.projectId,
+          appId: cfg.appId
+        });
+        fbAuth = FB.getAuth(fbApp);
         const dbId = (cfg.databaseId || DEFAULT_DB_ID).trim();
-        fbDb = (dbId && dbId !== '(default)') ? firebase.firestore(fbApp) : firebase.firestore();
-        if (dbId && dbId !== '(default)' && fbDb.settings) {
-          try { fbDb.settings({ databaseId: dbId }); } catch (e) {}
-        }
+        fbDb = (dbId && dbId !== '(default)')
+          ? FB.getFirestore(fbApp, dbId)
+          : FB.getFirestore(fbApp);
+        const dashDb = document.getElementById('dashDbName');
+        if (dashDb) dashDb.textContent = dbId || '(default)';
         return true;
       } catch (e) {
         console.warn('Firebase init error:', e);
@@ -1258,34 +1342,107 @@ match /{document=**} {
     }
 
     async function syncFromLiveFirestore() {
-      if (!isLiveMode || !fbDb) return;
-      try {
-        const cols = ['users', 'rides', 'groupRides', 'voiceRooms', 'world_active_riders', 'world_stats', 'challenges', 'support_tickets', 'app_config', 'admin_notifications', 'wearPairingCodes'];
-        for (const col of cols) {
-          try {
-            const snap = await fbDb.collection(col).limit(200).get();
-            if (!snap.empty) {
-              state[col] = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-            }
-          } catch (innerErr) {}
+      const FB = window.PTFirebase;
+      if (!isLiveMode || !fbDb || !FB) return;
+      state = buildEmptyLiveState();
+      const errors = [];
+      const cols = ['users', 'rides', 'groupRides', 'voiceRooms', 'world_active_riders', 'world_stats', 'challenges', 'support_tickets', 'app_config', 'admin_notifications', 'wearPairingCodes'];
+
+      for (const col of cols) {
+        try {
+          const snap = await FB.getDocs(FB.query(FB.collection(fbDb, col), FB.limit(300)));
+          const rows = snap.docs.map(d => {
+            const data = d.data() || {};
+            if (col === 'users') return normalizeUserDoc(d.id, data);
+            if (col === 'rides') return normalizeRideDoc(d.id, data);
+            return { id: d.id, ...data };
+          });
+          state[col] = rows;
+        } catch (err) {
+          errors.push(`${col}: ${err.code || err.message}`);
         }
-        renderAll();
-        showToast('Canlı Firestore verileri güncellendi.', 'success');
+      }
+
+      // Alt koleksiyonlar: users/{uid}/bikes ve users/{uid}/wear_rides
+      try {
+        const bikeSnap = await FB.getDocs(FB.query(FB.collectionGroup(fbDb, 'bikes'), FB.limit(300)));
+        state.bikes = bikeSnap.docs.map(d => {
+          const data = d.data() || {};
+          const parentUid = d.ref.parent?.parent?.id || data.userId || '-';
+          const owner = state.users.find(u => u.id === parentUid);
+          return {
+            ...data,
+            id: d.id,
+            userId: parentUid,
+            ownerName: owner?.displayName || data.ownerName || parentUid,
+            name: data.name || data.model || data.brand || d.id,
+            category: data.category || data.type || 'Bisiklet',
+            chainKm: Number(data.chainKm ?? 0),
+            tireKm: Number(data.tireKm ?? 0),
+            brakeKm: Number(data.brakeKm ?? 0)
+          };
+        });
       } catch (e) {
-        showToast('Firestore okuma hatası: ' + (e.message || e), 'error');
+        // Fallback: ilk 30 kullanıcının bikes alt koleksiyonunu oku
+        for (const u of state.users.slice(0, 30)) {
+          try {
+            const bSnap = await FB.getDocs(FB.collection(fbDb, 'users', u.id, 'bikes'));
+            bSnap.docs.forEach(d => {
+              const data = d.data() || {};
+              state.bikes.push({
+                ...data, id: d.id, userId: u.id, ownerName: u.displayName,
+                name: data.name || data.model || d.id, category: data.category || data.type || 'Bisiklet',
+                chainKm: Number(data.chainKm ?? 0), tireKm: Number(data.tireKm ?? 0), brakeKm: Number(data.brakeKm ?? 0)
+              });
+            });
+          } catch (ie) {}
+        }
+      }
+
+      try {
+        const wearSnap = await FB.getDocs(FB.query(FB.collectionGroup(fbDb, 'wear_rides'), FB.limit(200)));
+        state.wear_rides = wearSnap.docs.map(d => {
+          const data = d.data() || {};
+          const parentUid = d.ref.parent?.parent?.id || data.userId || '-';
+          const owner = state.users.find(u => u.id === parentUid);
+          return {
+            ...data, id: d.id, userId: parentUid, userName: owner?.displayName || parentUid,
+            platform: data.platform || 'Wear OS / watchOS',
+            distanceKm: Number(data.distanceKm ?? ((data.distanceMeters || 0) / 1000) ?? 0),
+            syncedToPhone: Boolean(data.syncedToPhone),
+            recordedAt: formatTs(data.createdAt || data.startTimeMs)
+          };
+        });
+      } catch (e) {}
+
+      // app_config yoksa güvenli boş varsayılanları bellekte tut (DB'ye yazmadan)
+      if (!state.app_config.find(x => x.id === 'global')) {
+        state.app_config.push({ id: 'global', activeUiVersion: 'v1', maintenanceMode: false, announcementBanner: '' });
+      }
+      if (!state.app_config.find(x => x.id === 'version')) {
+        state.app_config.push({ id: 'version', latestVersionCode: 61, minRequiredVersionCode: 58, updateMessage: '' });
+      }
+
+      renderAll();
+      if (errors.length && state.users.length === 0 && state.rides.length === 0) {
+        showToast('Firestore yetki hatası! firestore.rules içine isSuperAdmin() kuralını ekleyin: ' + errors[0], 'error');
+      } else {
+        showToast(`Canlı DB yüklendi: ${state.users.length} kullanıcı, ${state.rides.length} sürüş, ${state.bikes.length} bisiklet.`, 'success');
       }
     }
 
     async function liveWrite(col, id, data) {
-      if (isLiveMode && fbDb) {
-        try { await fbDb.collection(col).doc(String(id)).set(data, { merge: true }); }
+      const FB = window.PTFirebase;
+      if (isLiveMode && fbDb && FB) {
+        try { await FB.setDoc(FB.doc(fbDb, col, String(id)), data, { merge: true }); }
         catch (e) { showToast('Canlı yazma hatası: ' + (e.message || e), 'error'); }
       }
     }
 
     async function liveDelete(col, id) {
-      if (isLiveMode && fbDb) {
-        try { await fbDb.collection(col).doc(String(id)).delete(); }
+      const FB = window.PTFirebase;
+      if (isLiveMode && fbDb && FB) {
+        try { await FB.deleteDoc(FB.doc(fbDb, col, String(id))); }
         catch (e) { showToast('Canlı silme hatası: ' + (e.message || e), 'error'); }
       }
     }
@@ -1347,8 +1504,14 @@ match /{document=**} {
         badge.className = 'text-[10px] font-semibold text-amber-300 flex items-center gap-1';
         badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-400 status-pulse"></span> DEMO MODU';
       }
-      renderAll();
-      if (live) syncFromLiveFirestore();
+      if (live) {
+        state = buildEmptyLiveState();
+        renderAll();
+        syncFromLiveFirestore();
+      } else {
+        state = loadDemoState();
+        renderAll();
+      }
     }
 
     // =========================================================================
@@ -2293,8 +2456,8 @@ match /{document=**} {
         const email = document.getElementById('liveEmail').value.trim();
         const pass = document.getElementById('livePassword').value;
         try {
-          const cred = await fbAuth.signInWithEmailAndPassword(email, pass);
-          if (cred.user.email !== ADMIN_EMAIL) { await fbAuth.signOut(); statusEl.textContent = 'Yetkisiz hesap! Sadece yönetici giriş yapabilir.'; return; }
+          const cred = await window.PTFirebase.signInWithEmailAndPassword(fbAuth, email, pass);
+          if (cred.user.email !== ADMIN_EMAIL) { await window.PTFirebase.signOut(fbAuth); statusEl.textContent = 'Yetkisiz hesap! Sadece yönetici giriş yapabilir.'; return; }
           enterErp(true, cred.user.email);
         } catch (e) { statusEl.textContent = e.message || 'Giriş başarısız.'; }
       });
@@ -2305,15 +2468,15 @@ match /{document=**} {
         statusEl.textContent = '';
         if (!initFirebaseIfConfigured()) { statusEl.textContent = 'Önce Firebase Config bilgilerinizi girin.'; return; }
         try {
-          const provider = new firebase.auth.GoogleAuthProvider();
-          const cred = await fbAuth.signInWithPopup(provider);
-          if (cred.user.email !== ADMIN_EMAIL) { await fbAuth.signOut(); statusEl.textContent = 'Yetkisiz Google hesabı.'; return; }
+          const provider = new window.PTFirebase.GoogleAuthProvider();
+          const cred = await window.PTFirebase.signInWithPopup(fbAuth, provider);
+          if (cred.user.email !== ADMIN_EMAIL) { await window.PTFirebase.signOut(fbAuth); statusEl.textContent = 'Yetkisiz Google hesabı.'; return; }
           enterErp(true, cred.user.email);
         } catch (e) { statusEl.textContent = e.message || 'Google girişi başarısız.'; }
       });
 
       document.getElementById('logoutBtn').addEventListener('click', async () => {
-        if (isLiveMode && fbAuth) { try { await fbAuth.signOut(); } catch (e) {} }
+        if (isLiveMode && fbAuth && window.PTFirebase) { try { await window.PTFirebase.signOut(fbAuth); } catch (e) {} }
         document.getElementById('erpShell').classList.add('hidden');
         document.getElementById('authGate').classList.remove('hidden');
       });
@@ -2952,3 +3115,4 @@ match /{document=**} {
   </script>
 </body>
 </html>
+```
