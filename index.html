@@ -1,0 +1,2954 @@
+<!DOCTYPE html>
+<html lang="tr" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PedalTra ERP Pro — Tam Kapsamlı Yönetici Ekosistemi</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Firebase v10 Compat SDK (GitHub Pages canlı bağlantı için) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            pt: {
+              bg: '#060b14',
+              navy: '#0b1323',
+              card: '#0f192d',
+              card2: '#13203a',
+              border: 'rgba(34, 211, 238, 0.16)',
+              cyan: '#22d3ee',
+              cyanDark: '#06b6d4',
+              lime: '#bdfd3b',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(circle at 12% 0%, rgba(34, 211, 238, 0.08), transparent 36%),
+        radial-gradient(circle at 88% 12%, rgba(189, 253, 59, 0.05), transparent 32%),
+        #060b14;
+      color: #f1f5f9;
+      min-height: 100vh;
+    }
+    .glass {
+      background: rgba(15, 25, 45, 0.86);
+      border: 1px solid rgba(34, 211, 238, 0.16);
+      backdrop-filter: blur(12px);
+    }
+    .glass-strong {
+      background: rgba(11, 19, 35, 0.95);
+      border: 1px solid rgba(34, 211, 238, 0.22);
+      backdrop-filter: blur(16px);
+    }
+    .nav-item.active {
+      background: linear-gradient(90deg, rgba(34, 211, 238, 0.18), rgba(34, 211, 238, 0.04));
+      border-color: rgba(34, 211, 238, 0.45);
+      color: #22d3ee;
+    }
+    .status-pulse {
+      animation: pulseDot 1.8s ease-in-out infinite;
+    }
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: #091121; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.28); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(34, 211, 238, 0.45); }
+    pre.code-block {
+      background: #070d18;
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 12px;
+      padding: 14px;
+      overflow-x: auto;
+      font-size: 12px;
+      line-height: 1.55;
+      color: #bae6fd;
+    }
+  </style>
+</head>
+<body class="antialiased overflow-x-hidden">
+
+  <!-- TOAST CONTAINER -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-[95] flex flex-col gap-2 max-w-sm w-full px-4 sm:px-0 pointer-events-none"></div>
+
+  <!-- AUTH / LOGIN GATE -->
+  <div id="authGate" class="min-h-screen flex items-center justify-center p-4">
+    <div class="w-full max-w-md glass-strong rounded-3xl p-7 shadow-2xl">
+      <div class="flex items-center gap-3 mb-6">
+        <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-cyan-400 to-lime-300 flex items-center justify-center shadow-lg shadow-cyan-500/20">
+          <svg class="w-7 h-7 text-slate-950" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="6.5" cy="17.5" r="3.5"></circle>
+            <circle cx="17.5" cy="17.5" r="3.5"></circle>
+            <path d="M15 6a1 1 0 1 0 0-2 1 1 0 0 0 0 2z"></path>
+            <path d="M12 17.5V14l-3-3 4-3 2 3h2"></path>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-xl font-extrabold tracking-tight text-white">PedalTra <span class="text-cyan-400">ERP</span></h1>
+          <p class="text-xs text-slate-400">MGKSoft • Özel Yönetici Ekosistemi</p>
+        </div>
+      </div>
+
+      <div class="rounded-2xl bg-cyan-500/10 border border-cyan-400/25 p-3.5 mb-5 text-xs text-cyan-100 flex items-start gap-2.5">
+        <i data-lucide="shield-check" class="w-4 h-4 text-cyan-400 shrink-0 mt-0.5"></i>
+        <div>
+          <span class="font-semibold text-white">Sadece yönetici erişimine açık:</span> Canlı Firebase bağlantısında yalnızca izinli e-posta (<span id="gateAdminEmail" class="font-mono text-cyan-300">gkoylu@gmail.com</span>) veri okuyup düzenleyebilir.
+        </div>
+      </div>
+
+      <div class="flex rounded-xl bg-slate-950/70 p-1 mb-5 border border-slate-800">
+        <button id="loginTabDemo" type="button" class="flex-1 py-2 text-xs font-semibold rounded-lg bg-cyan-400 text-slate-950 transition">
+          Hızlı Önizleme (Demo)
+        </button>
+        <button id="loginTabLive" type="button" class="flex-1 py-2 text-xs font-semibold rounded-lg text-slate-400 hover:text-white transition">
+          Canlı Firebase Girişi
+        </button>
+      </div>
+
+      <!-- DEMO LOGIN -->
+      <div id="demoLoginPane" class="space-y-4">
+        <p class="text-xs text-slate-400 leading-relaxed">
+          Tüm ERP ekranlarını, gelir/abonelik analitiğini, toplu kullanıcı işlemlerini, meydan okumaları, moderasyonu, denetim kaydını ve Firestore JSON gezginini <span class="text-white font-medium">örnek verilerle</span> hemen test edin.
+        </p>
+        <button id="enterDemoBtn" type="button" class="w-full py-3 rounded-xl bg-gradient-to-r from-cyan-400 to-cyan-500 hover:from-cyan-300 hover:to-cyan-400 text-slate-950 font-bold text-sm transition flex items-center justify-center gap-2 shadow-lg shadow-cyan-500/20">
+          <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+          Demo Modunda ERP'yi Aç
+        </button>
+      </div>
+
+      <!-- LIVE FIREBASE LOGIN -->
+      <div id="liveLoginPane" class="hidden space-y-3.5">
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1">Yönetici E-posta</label>
+          <input id="liveEmail" type="email" value="gkoylu@gmail.com" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/80 border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-400" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1">Şifre</label>
+          <input id="livePassword" type="password" placeholder="Firebase Auth şifreniz" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/80 border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-400" />
+        </div>
+        <button id="liveEmailLoginBtn" type="button" class="w-full py-2.5 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-sm transition flex items-center justify-center gap-2">
+          <i data-lucide="log-in" class="w-4 h-4"></i>
+          E-posta ile Giriş Yap
+        </button>
+        <button id="liveGoogleLoginBtn" type="button" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white font-semibold text-sm transition flex items-center justify-center gap-2">
+          <i data-lucide="globe" class="w-4 h-4 text-cyan-400"></i>
+          Google ile Giriş Yap
+        </button>
+        <button id="openConfigFromGateBtn" type="button" class="w-full py-2 text-xs text-cyan-300 hover:text-cyan-200 flex items-center justify-center gap-1.5">
+          <i data-lucide="settings" class="w-3.5 h-3.5"></i>
+          Firebase Config Ayarla (DB: ai-studio-android-velotra...)
+        </button>
+        <p id="liveLoginStatus" class="text-xs text-center text-rose-400 min-h-[16px]"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN ERP SHELL -->
+  <div id="erpShell" class="hidden min-h-screen flex">
+
+    <!-- MOBILE BACKDROP -->
+    <div id="sidebarBackdrop" class="fixed inset-0 bg-black/60 z-40 hidden lg:hidden"></div>
+
+    <!-- SIDEBAR -->
+    <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-50 h-screen w-64 glass-strong flex flex-col justify-between p-4 -translate-x-full lg:translate-x-0 transition-transform duration-200 border-r border-cyan-500/15">
+      <div class="overflow-y-auto pr-1">
+        <div class="flex items-center justify-between mb-5 px-1">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-400 to-lime-300 flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5 text-slate-950" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="6.5" cy="17.5" r="3.5"></circle>
+                <circle cx="17.5" cy="17.5" r="3.5"></circle>
+                <path d="M12 17.5V14l-3-3 4-3 2 3h2"></path>
+              </svg>
+            </div>
+            <div>
+              <div class="font-extrabold text-sm text-white leading-tight">PedalTra <span class="text-cyan-400">ERP</span></div>
+              <div id="modeBadge" class="text-[10px] font-semibold text-amber-300 flex items-center gap-1">
+                <span class="w-1.5 h-1.5 rounded-full bg-amber-400 status-pulse"></span> DEMO MODU
+              </div>
+            </div>
+          </div>
+          <button id="closeSidebarBtn" type="button" class="lg:hidden p-1.5 text-slate-400 hover:text-white">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+
+        <nav class="space-y-0.5">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 px-3 mb-1">Analitik & Finans</div>
+          <button data-view="dashboard" class="nav-item active w-full flex items-center gap-2.5 px-3 py-2 rounded-xl border border-transparent text-sm font-medium text-slate-300 hover:text-white hover:bg-white/5 transition">
+            <i data-lucide="bar-chart-3" class="w-4 h-4"></i> Genel Bakış
+          </button>
+          <button data-view="finance" class="nav-item w-full flex items-center gap-2.5 px-3 py-2 rounded-xl border border-transparent text-sm font-medium text-slate-300 hover:text-white hover:bg-white/5 transition">
+            <i data-lucide="wallet" class="w-4 h-4"></i> Gelir & Abonelik
+          </button>
+          <button data-view="users" class="nav-item w-full flex items-center gap-2.5 px-3 py-2 rounded-xl border border-transparent text-sm font-medium text-slate-300 hover:text-white hover:bg-white/5 transition">
+            <i data-lucide="users" class="w-4 h-4"></i> Kullanıcılar
+            <span id="navUserCount" class="ml-auto text-[11px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">0</span>
+          </button>
+
+          <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 px-3 mt-4 mb-1">Operasyon & Topluluk</div>
+          <button data-view="rides" class="nav-item w-full flex items-center gap-2.5 px-3 py-2 rounded-xl border border-transparent text-sm font-medium text-slate-300 hover:text-white hover:bg-white/5 transition">
+            <i data-lucide="route" class="w-4 h-4"></i> Sürüşler & Garaj
+          </button>
+          <button data-view="world" class="nav-item w-full flex items-center gap-2.5 px-3 py-2 rounded-xl border border-transparent text-sm font-medium text-slate-300 hover:text-white hover:bg-white/5 transition">
+            <i data-lucide="globe-2" class="w-4 h-4"></i> Grup, Telsiz & World
+          </button>
+          <button data-view="challenges" class="nav-item w-full flex items-center gap-2.5 px-3 py-2 rounded-xl border border-transparent text-sm font-medium text-slate-300 hover:text-white hover:bg-white/5 transition">
+            <i data-lucide="trophy" class="w-4 h-4"></i> Hedef & Meydan Okuma
+          </button>
+          <button data-view="moderation" class="nav-item w-full flex items-center gap-2.5 px-3 py-2 rounded-xl border border-transparent text-sm font-medium text-slate-300 hover:text-white hover:bg-white/5 transition">
+            <i data-lucide="shield-alert" class="w-4 h-4"></i> Moderasyon & Destek
+            <span id="navOpenTickets" class="ml-auto text-[11px] px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300">0</span>
+          </button>
+
+          <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 px-3 mt-4 mb-1">Sistem & Yönetim</div>
+          <button data-view="notifications" class="nav-item w-full flex items-center gap-2.5 px-3 py-2 rounded-xl border border-transparent text-sm font-medium text-slate-300 hover:text-white hover:bg-white/5 transition">
+            <i data-lucide="bell-ring" class="w-4 h-4"></i> Bildirim & FCM
+          </button>
+          <button data-view="config" class="nav-item w-full flex items-center gap-2.5 px-3 py-2 rounded-xl border border-transparent text-sm font-medium text-slate-300 hover:text-white hover:bg-white/5 transition">
+            <i data-lucide="sliders-horizontal" class="w-4 h-4"></i> Sistem & UI Sürümü
+          </button>
+          <button data-view="explorer" class="nav-item w-full flex items-center gap-2.5 px-3 py-2 rounded-xl border border-transparent text-sm font-medium text-slate-300 hover:text-white hover:bg-white/5 transition">
+            <i data-lucide="database" class="w-4 h-4"></i> Firestore Gezgini
+          </button>
+          <button data-view="audit" class="nav-item w-full flex items-center gap-2.5 px-3 py-2 rounded-xl border border-transparent text-sm font-medium text-slate-300 hover:text-white hover:bg-white/5 transition">
+            <i data-lucide="history" class="w-4 h-4"></i> Denetim & Sağlık
+          </button>
+          <button data-view="deploy" class="nav-item w-full flex items-center gap-2.5 px-3 py-2 rounded-xl border border-transparent text-sm font-medium text-slate-300 hover:text-white hover:bg-white/5 transition">
+            <i data-lucide="github" class="w-4 h-4"></i> GitHub & Güvenlik
+          </button>
+        </nav>
+      </div>
+
+      <div class="pt-3 border-t border-slate-800 space-y-2">
+        <button id="openConfigBtn" type="button" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-300 hover:text-white hover:bg-white/5 transition">
+          <i data-lucide="plug-zap" class="w-4 h-4 text-cyan-400"></i> Firebase Bağlantısı
+        </button>
+        <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-900/80 border border-slate-800">
+          <div class="min-w-0">
+            <div id="adminDisplayEmail" class="text-xs font-semibold text-white truncate">gkoylu@gmail.com</div>
+            <div class="text-[10px] text-emerald-400">Süper Yönetici</div>
+          </div>
+          <button id="logoutBtn" type="button" title="Çıkış Yap" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 transition">
+            <i data-lucide="log-out" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- CONTENT AREA -->
+    <div class="flex-1 min-w-0 flex flex-col">
+      <!-- TOP BAR -->
+      <header class="sticky top-0 z-30 glass border-b border-cyan-500/15 px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <button id="openSidebarBtn" type="button" class="lg:hidden p-2 rounded-xl bg-slate-800/80 text-slate-200 hover:text-white">
+            <i data-lucide="menu" class="w-5 h-5"></i>
+          </button>
+          <div class="min-w-0">
+            <h2 id="pageTitle" class="text-base sm:text-lg font-bold text-white truncate">Genel Bakış & İstatistikler</h2>
+            <p id="pageSubtitle" class="text-xs text-slate-400 truncate hidden sm:block">PedalTra ekosisteminin anlık durumu ve performans metrikleri</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="openCmdPaletteBtn" type="button" class="px-3 py-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-xs font-medium text-slate-300 flex items-center gap-2 transition" title="Hızlı Arama (Ctrl+K)">
+            <i data-lucide="search" class="w-3.5 h-3.5 text-cyan-400"></i>
+            <span class="hidden md:inline">Hızlı Ara...</span>
+            <kbd class="hidden md:inline text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 font-mono">⌘K</kbd>
+          </button>
+          <button id="alertsBellBtn" type="button" class="relative p-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition" title="Sistem Uyarıları">
+            <i data-lucide="bell" class="w-4 h-4 text-amber-300"></i>
+            <span id="alertsBadge" class="hidden absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center">0</span>
+          </button>
+          <button id="exportJsonBtn" type="button" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 flex items-center gap-1.5 transition">
+            <i data-lucide="download" class="w-3.5 h-3.5 text-cyan-400"></i>
+            <span class="hidden sm:inline">Yedek Al</span>
+          </button>
+          <label class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 flex items-center gap-1.5 transition cursor-pointer">
+            <i data-lucide="upload" class="w-3.5 h-3.5 text-lime-300"></i>
+            <span class="hidden sm:inline">İçe Aktar</span>
+            <input id="importJsonInput" type="file" accept=".json" class="hidden" />
+          </label>
+          <button id="refreshDataBtn" type="button" class="p-2 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/30 text-cyan-300 transition" title="Verileri Yenile">
+            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </header>
+
+      <!-- MAIN VIEWS -->
+      <main class="p-4 sm:p-6 space-y-6 flex-1">
+
+        <!-- VIEW: DASHBOARD -->
+        <section id="view-dashboard" class="space-y-6">
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4" id="kpiGrid"></div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <div class="glass rounded-2xl p-4 sm:p-5 lg:col-span-2">
+              <div class="flex items-center justify-between mb-3">
+                <div>
+                  <h3 class="text-sm font-bold text-white">Sürüş Aktivitesi & Toplam Mesafe (km)</h3>
+                  <p class="text-xs text-slate-400">Son 7 günlük sürüş hacmi</p>
+                </div>
+                <span class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-400/20">world_stats/global</span>
+              </div>
+              <div class="relative h-72">
+                <canvas id="ridesTrendChart"></canvas>
+              </div>
+            </div>
+
+            <div class="glass rounded-2xl p-4 sm:p-5">
+              <div class="mb-3">
+                <h3 class="text-sm font-bold text-white">Abonelik Dağılımı</h3>
+                <p class="text-xs text-slate-400">Free vs Pro (Yıllık / Aylık)</p>
+              </div>
+              <div class="relative h-72">
+                <canvas id="tierChart"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div class="glass rounded-2xl p-4 sm:p-5">
+              <div class="mb-3">
+                <h3 class="text-sm font-bold text-white">Kullanıcı Dil Dağılımı (9 Dil)</h3>
+                <p class="text-xs text-slate-400">FCM topic segmentasyonu (`lang_&lt;code&gt;`)</p>
+              </div>
+              <div class="relative h-64">
+                <canvas id="langChart"></canvas>
+              </div>
+            </div>
+
+            <div class="glass rounded-2xl p-4 sm:p-5">
+              <div class="mb-3">
+                <h3 class="text-sm font-bold text-white">Bisiklet Kategorisi & Garaj Envanteri</h3>
+                <p class="text-xs text-slate-400">`users/{uid}/bikes/{bikeId}` dağılımı</p>
+              </div>
+              <div class="relative h-64">
+                <canvas id="bikeChart"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- QUICK STATUS PANEL -->
+          <div class="glass rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl bg-lime-400/15 border border-lime-300/30 flex items-center justify-center">
+                <i data-lucide="smartphone" class="w-5 h-5 text-lime-300"></i>
+              </div>
+              <div>
+                <div class="text-xs text-slate-400">Aktif Global UI Sürümü</div>
+                <div class="text-sm font-bold text-white">app_config/global → <span id="dashActiveUi" class="text-lime-300 font-mono">UI v2</span></div>
+              </div>
+            </div>
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl bg-cyan-400/15 border border-cyan-300/30 flex items-center justify-center">
+                <i data-lucide="package-check" class="w-5 h-5 text-cyan-300"></i>
+              </div>
+              <div>
+                <div class="text-xs text-slate-400">Uygulama Sürüm Kontrolü</div>
+                <div class="text-sm font-bold text-white">Android v<span id="dashLatestVer">61</span> (min: v<span id="dashMinVer">58</span>)</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl bg-emerald-400/15 border border-emerald-300/30 flex items-center justify-center">
+                <i data-lucide="activity" class="w-5 h-5 text-emerald-300"></i>
+              </div>
+              <div>
+                <div class="text-xs text-slate-400">Veritabanı Bağlantısı</div>
+                <div id="dashDbName" class="text-xs font-mono text-emerald-300">ai-studio-android-velotra-66f490a1...</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW: FINANCE & SUBSCRIPTIONS (NEW) -->
+        <section id="view-finance" class="hidden space-y-5">
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4" id="financeKpiGrid"></div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <div class="glass rounded-2xl p-5 lg:col-span-2">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <div>
+                  <h3 class="text-sm font-bold text-white">Aylık Gelir & Net Kazanç Trendi (₺)</h3>
+                  <p class="text-xs text-slate-400">Google Play & App Store %15 küçük geliştirici komisyonu sonrası net gelir</p>
+                </div>
+                <div class="flex items-center gap-2 text-xs">
+                  <span class="text-slate-400">Aylık Fiyat:</span>
+                  <input id="priceMonthlyInput" type="number" value="89" class="w-16 px-2 py-1 rounded-lg bg-slate-950 border border-slate-700 text-cyan-300 font-mono text-xs" />
+                  <span class="text-slate-400">Yıllık:</span>
+                  <input id="priceAnnualInput" type="number" value="699" class="w-20 px-2 py-1 rounded-lg bg-slate-950 border border-slate-700 text-lime-300 font-mono text-xs" />
+                </div>
+              </div>
+              <div class="relative h-72">
+                <canvas id="revenueChart"></canvas>
+              </div>
+            </div>
+
+            <div class="glass rounded-2xl p-5">
+              <div class="mb-3">
+                <h3 class="text-sm font-bold text-white">Mağaza Kanal Dağılımı</h3>
+                <p class="text-xs text-slate-400">Google Play Billing vs App Store</p>
+              </div>
+              <div class="relative h-72">
+                <canvas id="storeChart"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <div class="glass rounded-2xl p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="text-sm font-bold text-white">Aktif Pro Abonelikler & Hızlı Süre Yönetimi</h3>
+                <p class="text-xs text-slate-400">Pro kullanıcıların paketlerini ve bitiş tarihlerini tek tıkla uzatın veya Free'ye çevirin</p>
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-sm min-w-[700px]">
+                <thead class="bg-slate-950/70 border-b border-slate-800 text-xs uppercase text-slate-400">
+                  <tr>
+                    <th class="px-4 py-3">Kullanıcı</th>
+                    <th class="px-4 py-3">Plan</th>
+                    <th class="px-4 py-3">Kaynak</th>
+                    <th class="px-4 py-3">Bitiş Tarihi</th>
+                    <th class="px-4 py-3 text-right">Hızlı İşlem</th>
+                  </tr>
+                </thead>
+                <tbody id="proSubsTableBody" class="divide-y divide-slate-800/70"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW: USERS -->
+        <section id="view-users" class="hidden space-y-4">
+          <div class="glass rounded-2xl p-4 flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+            <div class="flex flex-1 flex-col sm:flex-row gap-2.5">
+              <div class="relative flex-1">
+                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                <input id="userSearch" type="text" placeholder="İsim, e-posta, UID veya şehir ara..." class="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-950/70 border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-400" />
+              </div>
+              <select id="userTierFilter" class="px-3 py-2 rounded-xl bg-slate-950/70 border border-slate-700 text-sm text-slate-200 focus:outline-none focus:border-cyan-400">
+                <option value="all">Tüm Paketler</option>
+                <option value="pro">Sadece Pro</option>
+                <option value="free">Sadece Free</option>
+              </select>
+              <select id="userStatusFilter" class="px-3 py-2 rounded-xl bg-slate-950/70 border border-slate-700 text-sm text-slate-200 focus:outline-none focus:border-cyan-400">
+                <option value="all">Tüm Durumlar</option>
+                <option value="active">Aktif</option>
+                <option value="online">Şu An Canlı</option>
+                <option value="blocked">Engellenen</option>
+              </select>
+            </div>
+            <div class="flex gap-2">
+              <button id="exportUsersCsvBtn" type="button" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-semibold text-white flex items-center gap-1.5">
+                <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 text-emerald-400"></i> CSV
+              </button>
+              <button id="addUserBtn" type="button" class="px-3.5 py-2 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 text-xs font-bold flex items-center gap-1.5">
+                <i data-lucide="user-plus" class="w-3.5 h-3.5"></i> Yeni Kullanıcı
+              </button>
+            </div>
+          </div>
+
+          <!-- BULK ACTION BAR -->
+          <div id="bulkBar" class="hidden glass rounded-2xl px-4 py-3 border-cyan-400/40 bg-cyan-950/30 flex flex-wrap items-center justify-between gap-3">
+            <div class="text-xs font-semibold text-cyan-200">
+              <span id="bulkSelectedCount" class="font-bold text-white">0</span> kullanıcı seçildi
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button id="bulkMakeProBtn" type="button" class="px-3 py-1.5 rounded-lg bg-lime-400/20 hover:bg-lime-400/30 border border-lime-300/30 text-lime-200 text-xs font-semibold">Toplu Pro Yap</button>
+              <button id="bulkBlockBtn" type="button" class="px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/30 text-amber-200 text-xs font-semibold">Toplu Engelle</button>
+              <button id="bulkUnblockBtn" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/30 text-emerald-200 text-xs font-semibold">Engelleri Kaldır</button>
+              <button id="bulkDeleteBtn" type="button" class="px-3 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/30 text-rose-200 text-xs font-semibold">Toplu Sil</button>
+              <button id="bulkClearBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-slate-300 text-xs">Seçimi Temizle</button>
+            </div>
+          </div>
+
+          <div class="glass rounded-2xl overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-sm min-w-[820px]">
+                <thead class="bg-slate-950/70 border-b border-slate-800 text-xs uppercase text-slate-400">
+                  <tr>
+                    <th class="px-4 py-3 w-10"><input id="selectAllUsersChk" type="checkbox" class="rounded border-slate-600 bg-slate-900 accent-cyan-400 cursor-pointer" /></th>
+                    <th class="px-4 py-3">Kullanıcı</th>
+                    <th class="px-4 py-3">Durum</th>
+                    <th class="px-4 py-3">Abonelik</th>
+                    <th class="px-4 py-3">Dil / Sürüm</th>
+                    <th class="px-4 py-3">Toplam Km</th>
+                    <th class="px-4 py-3">Son Aktif</th>
+                    <th class="px-4 py-3 text-right">İşlemler</th>
+                  </tr>
+                </thead>
+                <tbody id="usersTableBody" class="divide-y divide-slate-800/70"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW: RIDES & GARAGE -->
+        <section id="view-rides" class="hidden space-y-4">
+          <div class="flex flex-wrap gap-2">
+            <button data-ridetab="rides" class="ride-subtab px-4 py-2 rounded-xl text-xs font-bold bg-cyan-400 text-slate-950">Sürüş Kayıtları (rides)</button>
+            <button data-ridetab="bikes" class="ride-subtab px-4 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:text-white">Sanal Garaj (users/bikes)</button>
+            <button data-ridetab="wear" class="ride-subtab px-4 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:text-white">Saat Senkronu (wear_rides)</button>
+            <button data-ridetab="pairing" class="ride-subtab px-4 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:text-white">Saat Eşleştirme (wearPairingCodes)</button>
+          </div>
+
+          <!-- Rides Pane -->
+          <div id="ridePane-rides" class="space-y-4">
+            <div class="glass rounded-2xl p-4 flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center justify-between">
+              <input id="rideSearch" type="text" placeholder="Sürüş başlığı, kullanıcı veya cihaz ara..." class="flex-1 px-3.5 py-2 rounded-xl bg-slate-950/70 border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-400" />
+              <select id="rideSourceFilter" class="px-3 py-2 rounded-xl bg-slate-950/70 border border-slate-700 text-sm text-slate-200">
+                <option value="all">Tüm Kaynaklar</option>
+                <option value="android">Android</option>
+                <option value="ios">iOS</option>
+                <option value="wear_os">Wear OS</option>
+                <option value="apple_watch">Apple Watch</option>
+              </select>
+              <button id="addRideBtn" type="button" class="px-3.5 py-2 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 text-xs font-bold flex items-center justify-center gap-1.5">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i> Sürüş Ekle
+              </button>
+            </div>
+            <div class="glass rounded-2xl overflow-hidden">
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm min-w-[740px]">
+                  <thead class="bg-slate-950/70 border-b border-slate-800 text-xs uppercase text-slate-400">
+                    <tr>
+                      <th class="px-4 py-3">Sürüş</th>
+                      <th class="px-4 py-3">Kullanıcı</th>
+                      <th class="px-4 py-3">Mesafe / Ort. Hız</th>
+                      <th class="px-4 py-3">Kaynak</th>
+                      <th class="px-4 py-3">Görünürlük</th>
+                      <th class="px-4 py-3 text-right">İşlemler</th>
+                    </tr>
+                  </thead>
+                  <tbody id="ridesTableBody" class="divide-y divide-slate-800/70"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bikes Pane -->
+          <div id="ridePane-bikes" class="hidden space-y-3">
+            <div class="flex justify-end">
+              <button id="addBikeBtn" type="button" class="px-3.5 py-2 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 text-xs font-bold flex items-center gap-1.5">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i> Yeni Bisiklet Ekle
+              </button>
+            </div>
+            <div class="glass rounded-2xl overflow-hidden">
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm min-w-[720px]">
+                  <thead class="bg-slate-950/70 border-b border-slate-800 text-xs uppercase text-slate-400">
+                    <tr>
+                      <th class="px-4 py-3">Bisiklet</th>
+                      <th class="px-4 py-3">Sahibi</th>
+                      <th class="px-4 py-3">Kategori</th>
+                      <th class="px-4 py-3">Zincir / Lastik / Fren (km)</th>
+                      <th class="px-4 py-3 text-right">Bakım / Sil</th>
+                    </tr>
+                  </thead>
+                  <tbody id="bikesTableBody" class="divide-y divide-slate-800/70"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Wear Rides Pane -->
+          <div id="ridePane-wear" class="hidden glass rounded-2xl overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-sm min-w-[680px]">
+                <thead class="bg-slate-950/70 border-b border-slate-800 text-xs uppercase text-slate-400">
+                  <tr>
+                    <th class="px-4 py-3">Saat Sürüş ID</th>
+                    <th class="px-4 py-3">Kullanıcı</th>
+                    <th class="px-4 py-3">Platform</th>
+                    <th class="px-4 py-3">Mesafe</th>
+                    <th class="px-4 py-3">syncedToPhone</th>
+                    <th class="px-4 py-3 text-right">İşlem</th>
+                  </tr>
+                </thead>
+                <tbody id="wearRidesTableBody" class="divide-y divide-slate-800/70"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Wear Pairing Codes Pane -->
+          <div id="ridePane-pairing" class="hidden space-y-3">
+            <div class="glass rounded-2xl p-4 flex flex-wrap items-center justify-between gap-2">
+              <p class="text-xs text-slate-300">6 haneli Wear OS / watchOS eşleştirme kodları (`wearPairingCodes`). Süresi dolmuş kodları temizleyebilirsiniz.</p>
+              <button id="clearExpiredCodesBtn" type="button" class="px-3 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/30 text-amber-300 text-xs font-semibold">Süresi Dolmuşları Temizle</button>
+            </div>
+            <div class="glass rounded-2xl overflow-hidden">
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm min-w-[620px]">
+                  <thead class="bg-slate-950/70 border-b border-slate-800 text-xs uppercase text-slate-400">
+                    <tr>
+                      <th class="px-4 py-3">6 Haneli Kod</th>
+                      <th class="px-4 py-3">Kullanıcı</th>
+                      <th class="px-4 py-3">Saat</th>
+                      <th class="px-4 py-3">Durum</th>
+                      <th class="px-4 py-3 text-right">Sil</th>
+                    </tr>
+                  </thead>
+                  <tbody id="pairingCodesBody" class="divide-y divide-slate-800/70"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW: GROUP RIDES, VOICE & WORLD -->
+        <section id="view-world" class="hidden space-y-5">
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-4" id="worldStatsCards"></div>
+
+          <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+            <div class="glass rounded-2xl p-4 sm:p-5 space-y-3">
+              <div class="flex items-center justify-between">
+                <div>
+                  <h3 class="text-sm font-bold text-white">Grup Sürüşleri (`groupRides`)</h3>
+                  <p class="text-xs text-slate-400">Canlı konumlar: `group_rides/{rideCode}/members/{uid}`</p>
+                </div>
+                <button id="addGroupRideBtn" type="button" class="px-3 py-1.5 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 text-xs font-bold">+ Yeni Grup</button>
+              </div>
+              <div id="groupRidesList" class="space-y-2.5"></div>
+            </div>
+
+            <div class="glass rounded-2xl p-4 sm:p-5 space-y-3">
+              <div class="flex items-center justify-between">
+                <div>
+                  <h3 class="text-sm font-bold text-white">Telsiz Odaları (`voiceRooms`)</h3>
+                  <p class="text-xs text-slate-400">Aktif konuşma odaları ve klip moderasyonu</p>
+                </div>
+              </div>
+              <div id="voiceRoomsList" class="space-y-2.5"></div>
+            </div>
+          </div>
+
+          <div class="glass rounded-2xl p-4 sm:p-5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-bold text-white">PedalTra World Canlı Pinleri (`world_active_riders`)</h3>
+                <p class="text-xs text-slate-400">Konumlar 2 ondalık basamağa yuvarlanmış anonim bölge verisidir.</p>
+              </div>
+              <button id="cleanupStalePinsBtn" type="button" class="px-3 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/30 text-amber-300 text-xs font-semibold flex items-center gap-1.5">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Eski Pinleri Temizle (&gt;15 dk)
+              </button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs min-w-[640px]">
+                <thead class="bg-slate-950/70 border-b border-slate-800 uppercase text-slate-400">
+                  <tr>
+                    <th class="px-3 py-2.5">Bölge</th>
+                    <th class="px-3 py-2.5">Bisiklet</th>
+                    <th class="px-3 py-2.5">Hız / Mesafe</th>
+                    <th class="px-3 py-2.5">Durum</th>
+                    <th class="px-3 py-2.5 text-right">İşlem</th>
+                  </tr>
+                </thead>
+                <tbody id="worldPinsBody" class="divide-y divide-slate-800/70"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW: CHALLENGES & GOALS (NEW) -->
+        <section id="view-challenges" class="hidden space-y-4">
+          <div class="glass rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="text-sm font-bold text-white">Topluluk Hedefleri & Meydan Okumalar (`challenges`)</h3>
+              <p class="text-xs text-slate-400">Admin Panel Hedefler sekmesiyle tam uyumlu kupa ve hedef yönetimi</p>
+            </div>
+            <button id="addChallengeBtn" type="button" class="px-3.5 py-2 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 text-xs font-bold flex items-center gap-1.5">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i> Yeni Meydan Okuma
+            </button>
+          </div>
+          <div id="challengesGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+        </section>
+
+        <!-- VIEW: MODERATION & SUPPORT (NEW) -->
+        <section id="view-moderation" class="hidden space-y-4">
+          <div class="glass rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex gap-2">
+              <select id="ticketStatusFilter" class="px-3 py-2 rounded-xl bg-slate-950/70 border border-slate-700 text-xs text-slate-200">
+                <option value="all">Tüm Talepler</option>
+                <option value="open">Açık</option>
+                <option value="investigating">İnceleniyor</option>
+                <option value="resolved">Çözüldü</option>
+              </select>
+            </div>
+            <button id="addTicketBtn" type="button" class="px-3.5 py-2 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 text-xs font-bold flex items-center gap-1.5">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i> Kayıt / Rapor Ekle
+            </button>
+          </div>
+          <div id="ticketsList" class="space-y-3"></div>
+        </section>
+
+        <!-- VIEW: NOTIFICATIONS -->
+        <section id="view-notifications" class="hidden grid grid-cols-1 lg:grid-cols-5 gap-5">
+          <div class="glass rounded-2xl p-5 lg:col-span-2 space-y-4">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                <i data-lucide="send" class="w-4 h-4 text-cyan-400"></i>
+                FCM Push Bildirim Oluştur
+              </h3>
+              <span id="notifReachBadge" class="text-[11px] px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 font-semibold">~0 kişi</span>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              <button data-tpl="release" type="button" class="notif-tpl-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-300">Yeni Sürüm</button>
+              <button data-tpl="weekend" type="button" class="notif-tpl-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-300">Hafta Sonu Turu</button>
+              <button data-tpl="maint" type="button" class="notif-tpl-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-300">Bakım Duyurusu</button>
+            </div>
+            <div class="space-y-3">
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">Hedef Topic / Kullanıcı</label>
+                <select id="notifTarget" class="w-full px-3 py-2 rounded-xl bg-slate-950/80 border border-slate-700 text-sm text-white">
+                  <option value="all_users">all_users (Tüm Kullanıcılar)</option>
+                  <option value="lang_tr">lang_tr (Türkçe)</option>
+                  <option value="lang_en">lang_en (English)</option>
+                  <option value="lang_de">lang_de (Deutsch)</option>
+                  <option value="lang_fr">lang_fr (Français)</option>
+                  <option value="lang_es">lang_es (Español)</option>
+                  <option value="lang_it">lang_it (Italiano)</option>
+                  <option value="lang_nl">lang_nl (Nederlands)</option>
+                  <option value="lang_pl">lang_pl (Polski)</option>
+                  <option value="lang_ja">lang_ja (日本語)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">Başlık</label>
+                <input id="notifTitle" type="text" placeholder="Örn: Hafta Sonu Peloton Sürüşü!" class="w-full px-3 py-2 rounded-xl bg-slate-950/80 border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-400" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">Mesaj İçeriği</label>
+                <textarea id="notifBody" rows="3" placeholder="Bildirim mesajınız..." class="w-full px-3 py-2 rounded-xl bg-slate-950/80 border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-400"></textarea>
+              </div>
+              <button id="sendNotifBtn" type="button" class="w-full py-2.5 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-sm transition flex items-center justify-center gap-2">
+                <i data-lucide="bell-ring" class="w-4 h-4"></i>
+                Kuyruğa Ekle (`admin_notifications`)
+              </button>
+            </div>
+          </div>
+
+          <div class="glass rounded-2xl p-5 lg:col-span-3 space-y-3">
+            <h3 class="text-sm font-bold text-white">Gönderilen Bildirim Geçmişi</h3>
+            <div id="notifHistoryList" class="space-y-2.5"></div>
+          </div>
+        </section>
+
+        <!-- VIEW: SYSTEM CONFIG -->
+        <section id="view-config" class="hidden space-y-5">
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <div class="glass rounded-2xl p-5 space-y-4">
+              <div>
+                <h3 class="text-sm font-bold text-white">Global UI Sürümü (`app_config/global`)</h3>
+                <p class="text-xs text-slate-400">Değişiklik tüm kullanıcılarda gerçek zamanlı uygulanır.</p>
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <button data-uiversion="v1" type="button" class="ui-version-btn p-4 rounded-2xl border text-left transition">
+                  <div class="text-sm font-bold text-white mb-1">UI v1 (Mevcut)</div>
+                  <div class="text-xs text-slate-400">Klasik PedalTra ekran düzeni ve navigasyon</div>
+                </button>
+                <button data-uiversion="v2" type="button" class="ui-version-btn p-4 rounded-2xl border text-left transition">
+                  <div class="text-sm font-bold text-white mb-1">UI v2 (Ferah & Kurumsal)</div>
+                  <div class="text-xs text-slate-400">Kompakt özet panoları & alt panelli harita</div>
+                </button>
+              </div>
+              <div class="flex items-center justify-between p-3.5 rounded-xl bg-slate-950/60 border border-slate-800">
+                <div>
+                  <div class="text-xs font-bold text-white">Bakım Modu</div>
+                  <div class="text-[11px] text-slate-400">Yeni sürüş kayıtlarını geçici duraklatır</div>
+                </div>
+                <button id="toggleMaintenanceBtn" type="button" class="w-12 h-6 rounded-full bg-slate-700 p-0.5 transition flex items-center">
+                  <span class="w-5 h-5 rounded-full bg-white transition-transform"></span>
+                </button>
+              </div>
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">Global Duyuru Bannerı</label>
+                <input id="cfgBannerInput" type="text" class="w-full px-3 py-2 rounded-xl bg-slate-950/80 border border-slate-700 text-sm text-white" />
+              </div>
+              <button id="saveGlobalConfigBtn" type="button" class="w-full py-2.5 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-sm transition">
+                `app_config/global` Kaydet
+              </button>
+            </div>
+
+            <div class="glass rounded-2xl p-5 space-y-4">
+              <div>
+                <h3 class="text-sm font-bold text-white">Sürüm Kontrolü (`app_config/version`)</h3>
+                <p class="text-xs text-slate-400">Google Play & App Store zorunlu/opsiyonel güncelleme kapısı</p>
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs text-slate-400 mb-1">Son Sürüm (versionCode)</label>
+                  <input id="cfgLatestVersion" type="number" class="w-full px-3 py-2 rounded-xl bg-slate-950/80 border border-slate-700 text-sm text-white" />
+                </div>
+                <div>
+                  <label class="block text-xs text-slate-400 mb-1">Min. Zorunlu Sürüm</label>
+                  <input id="cfgMinVersion" type="number" class="w-full px-3 py-2 rounded-xl bg-slate-950/80 border border-slate-700 text-sm text-white" />
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">Güncelleme Notu</label>
+                <textarea id="cfgUpdateNote" rows="3" class="w-full px-3 py-2 rounded-xl bg-slate-950/80 border border-slate-700 text-sm text-white"></textarea>
+              </div>
+              <button id="saveVersionConfigBtn" type="button" class="w-full py-2.5 rounded-xl bg-lime-400 hover:bg-lime-300 text-slate-950 font-bold text-sm transition">
+                `app_config/version` Kaydet
+              </button>
+            </div>
+          </div>
+
+          <!-- PLAN & FEATURE ACCESS MATRIX -->
+          <div class="glass rounded-2xl p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 class="text-sm font-bold text-white">Free / Pro Özellik Yetki Matrisi (`app_config/plans`)</h3>
+                <p class="text-xs text-slate-400">Hangi özelliğin Free veya Pro plana dahil olduğunu, Free kullanım limitini ve modül durumunu uzaktan yönetin</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <span id="planMatrixSummary" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-slate-900 border border-slate-700 text-slate-300"></span>
+                <button id="addFeatureMatrixBtn" type="button" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-semibold text-cyan-300 flex items-center gap-1">
+                  <i data-lucide="plus" class="w-3.5 h-3.5"></i> Yeni Özellik
+                </button>
+                <button id="savePlanMatrixBtn" type="button" class="px-3.5 py-1.5 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 text-xs font-bold flex items-center gap-1">
+                  <i data-lucide="save" class="w-3.5 h-3.5"></i> `app_config/plans` Kaydet
+                </button>
+              </div>
+            </div>
+            <div id="featureFlagsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+          </div>
+        </section>
+
+        <!-- VIEW: FIRESTORE RAW EXPLORER -->
+        <section id="view-explorer" class="hidden space-y-4">
+          <div class="glass rounded-2xl p-4 flex flex-wrap gap-2 items-center justify-between">
+            <div class="flex flex-wrap gap-2 items-center">
+              <span class="text-xs font-bold text-slate-400">Koleksiyon:</span>
+              <select id="explorerCollection" class="px-3 py-2 rounded-xl bg-slate-950/80 border border-slate-700 text-sm text-cyan-300 font-mono">
+                <option value="users">users</option>
+                <option value="rides">rides</option>
+                <option value="bikes">users/*/bikes</option>
+                <option value="wear_rides">users/*/wear_rides</option>
+                <option value="wearPairingCodes">wearPairingCodes</option>
+                <option value="groupRides">groupRides</option>
+                <option value="voiceRooms">voiceRooms</option>
+                <option value="world_active_riders">world_active_riders</option>
+                <option value="world_stats">world_stats</option>
+                <option value="challenges">challenges</option>
+                <option value="support_tickets">support_tickets</option>
+                <option value="app_config">app_config</option>
+                <option value="admin_notifications">admin_notifications</option>
+              </select>
+              <input id="explorerDocFilter" type="text" placeholder="Doküman ID filtrele..." class="px-3 py-2 rounded-xl bg-slate-950/80 border border-slate-700 text-xs text-white" />
+            </div>
+            <button id="explorerNewDocBtn" type="button" class="px-3.5 py-2 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 text-xs font-bold flex items-center gap-1.5">
+              <i data-lucide="file-plus-2" class="w-3.5 h-3.5"></i> Yeni Doküman (JSON)
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <div class="glass rounded-2xl p-3 space-y-1.5 max-h-[540px] overflow-y-auto" id="explorerDocList"></div>
+            <div class="glass rounded-2xl p-4 lg:col-span-2 flex flex-col gap-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="text-xs font-mono text-cyan-300 truncate" id="explorerSelectedPath">Bir doküman seçin...</div>
+                <div class="flex gap-2">
+                  <button id="explorerFormatJsonBtn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs font-semibold">Biçimlendir</button>
+                  <button id="explorerSaveDocBtn" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/30 text-emerald-300 text-xs font-semibold">Kaydet</button>
+                  <button id="explorerDeleteDocBtn" type="button" class="px-3 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/30 text-rose-300 text-xs font-semibold">Sil</button>
+                </div>
+              </div>
+              <textarea id="explorerJsonEditor" rows="18" spellcheck="false" class="w-full p-3.5 rounded-xl bg-slate-950 border border-slate-800 text-xs font-mono text-cyan-100 focus:outline-none focus:border-cyan-400 leading-relaxed"></textarea>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW: AUDIT LOG & SYSTEM HEALTH (NEW) -->
+        <section id="view-audit" class="hidden space-y-5">
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4" id="healthCardsGrid"></div>
+
+          <div class="glass rounded-2xl p-5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-bold text-white">Yönetici Denetim Kaydı (Audit Log)</h3>
+                <p class="text-xs text-slate-400">ERP üzerinde yapılan tüm ekleme, düzenleme ve silme işlemleri otomatik kaydedilir</p>
+              </div>
+              <div class="flex gap-2">
+                <button id="exportAuditCsvBtn" type="button" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-semibold text-white">CSV İndir</button>
+                <button id="clearAuditBtn" type="button" class="px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/30 text-rose-300 text-xs font-semibold">Geçmişi Temizle</button>
+              </div>
+            </div>
+            <div id="auditLogList" class="space-y-2 max-h-[420px] overflow-y-auto"></div>
+          </div>
+        </section>
+
+        <!-- VIEW: GITHUB DEPLOY & SECURITY -->
+        <section id="view-deploy" class="hidden space-y-5">
+          <div class="glass rounded-2xl p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <h3 class="text-base font-bold text-white flex items-center gap-2">
+                <i data-lucide="github" class="w-5 h-5 text-cyan-400"></i>
+                GitHub Pages'te "Sadece Ben Görebileyim" Kurulumu
+              </h3>
+              <button id="downloadIndexHtmlBtn" type="button" class="px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-400 to-lime-300 text-slate-950 text-xs font-extrabold flex items-center gap-1.5 shadow-lg shadow-cyan-500/15">
+                <i data-lucide="download" class="w-4 h-4"></i> GitHub için `index.html` İndir
+              </button>
+            </div>
+            <p class="text-sm text-slate-300 leading-relaxed">
+              GitHub Pages'te ücretsiz public repo kullansanız bile <span class="text-white font-semibold">Firebase Auth + Firestore Kuralları</span> ile veri %100 korunur: HTML dosyasını biri açsa dahi yalnızca <span class="font-mono text-cyan-300">gkoylu@gmail.com</span> ile giriş yapıldığında veriler okunur ve düzenlenir.
+            </p>
+            <div id="deployChecklist" class="space-y-2 pt-1"></div>
+          </div>
+
+          <div class="glass rounded-2xl p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold text-white">Önerilen Firestore Yönetici Kuralı (`firestore.rules`)</h3>
+              <button id="copyRulesBtn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-semibold text-cyan-300 flex items-center gap-1.5">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i> Kopyala
+              </button>
+            </div>
+            <pre id="rulesSnippet" class="code-block">function isSuperAdmin() {
+  return request.auth != null
+    && request.auth.token.email_verified == true
+    && request.auth.token.email == "gkoylu@gmail.com";
+}
+
+// Süper Yönetici tüm ERP koleksiyonlarına tam erişir:
+match /{document=**} {
+  allow read, write: if isSuperAdmin();
+}</pre>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- COMMAND PALETTE (Ctrl+K) -->
+  <div id="cmdPaletteOverlay" class="fixed inset-0 z-[85] bg-black/70 backdrop-blur-sm hidden items-start justify-center pt-20 p-4">
+    <div class="w-full max-w-lg glass-strong rounded-2xl overflow-hidden shadow-2xl border border-cyan-400/30">
+      <div class="flex items-center gap-2.5 px-4 py-3 border-b border-slate-800">
+        <i data-lucide="search" class="w-4 h-4 text-cyan-400"></i>
+        <input id="cmdPaletteInput" type="text" placeholder="Kullanıcı, sürüş, sayfa veya komut ara..." class="flex-1 bg-transparent text-sm text-white focus:outline-none" />
+        <button id="closeCmdPaletteBtn" type="button" class="text-xs text-slate-400 hover:text-white px-2 py-0.5 rounded bg-slate-800">ESC</button>
+      </div>
+      <div id="cmdPaletteResults" class="max-h-80 overflow-y-auto p-2 space-y-1"></div>
+    </div>
+  </div>
+
+  <!-- GENERIC MODAL -->
+  <div id="modalOverlay" class="fixed inset-0 z-[80] bg-black/70 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="w-full max-w-lg glass-strong rounded-3xl p-5 sm:p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="modalTitle" class="text-base font-bold text-white">Başlık</h3>
+        <button id="modalCloseBtn" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="modalBody" class="space-y-3 text-sm"></div>
+      <div id="modalFooter" class="mt-5 flex justify-end gap-2"></div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. VARSAYILAN DEMO VERİTABANI (PedalTra Gerçek Şemasıyla Birebir Uyumlu)
+    // =========================================================================
+    const DEFAULT_DB_ID = 'ai-studio-android-velotra-66f490a1-810a-43d1-804f-3440c361b9c2';
+    const ADMIN_EMAIL = 'gkoylu@gmail.com';
+    const STORAGE_KEY_CONFIG = 'pedaltra_erp_firebase_config_v1';
+    const STORAGE_KEY_DATA = 'pedaltra_erp_demo_state_v2';
+
+    function buildSeedState() {
+      return {
+        users: [
+          { id: 'u_01', displayName: 'Mustafa Gökhan K.', email: 'gkoylu@gmail.com', city: 'Darıca / TR', lang: 'tr', appVersion: 61, subscriptionTier: 'pro', subscriptionPlan: 'annual', subscriptionSource: 'google_play', subscriptionExpiresAt: '2027-12-30', isBlocked: false, isOnline: true, totalKm: 4285, bikeCount: 2, lastActive: 'Şimdi', role: 'super_admin' },
+          { id: 'u_02', displayName: 'Kerem Yılmaz', email: 'kerem.y@example.com', city: 'İstanbul / TR', lang: 'tr', appVersion: 61, subscriptionTier: 'pro', subscriptionPlan: 'monthly', subscriptionSource: 'google_play', subscriptionExpiresAt: '2027-01-12', isBlocked: false, isOnline: true, totalKm: 2840, bikeCount: 2, lastActive: '2 dk önce', role: 'user' },
+          { id: 'u_03', displayName: 'Elena Rossi', email: 'elena.r@example.it', city: 'Milano / IT', lang: 'it', appVersion: 60, subscriptionTier: 'pro', subscriptionPlan: 'annual', subscriptionSource: 'app_store', subscriptionExpiresAt: '2027-08-12', isBlocked: false, isOnline: true, totalKm: 5120, bikeCount: 3, lastActive: '5 dk önce', role: 'user' },
+          { id: 'u_04', displayName: 'Lukas Weber', email: 'lukas.w@example.de', city: 'Münih / DE', lang: 'de', appVersion: 61, subscriptionTier: 'free', subscriptionPlan: 'none', subscriptionSource: 'none', subscriptionExpiresAt: '-', isBlocked: false, isOnline: false, totalKm: 910, bikeCount: 1, lastActive: '3 saat önce', role: 'user' },
+          { id: 'u_05', displayName: 'Sophie Laurent', email: 'sophie.l@example.fr', city: 'Lyon / FR', lang: 'fr', appVersion: 59, subscriptionTier: 'free', subscriptionPlan: 'none', subscriptionSource: 'none', subscriptionExpiresAt: '-', isBlocked: false, isOnline: false, totalKm: 640, bikeCount: 1, lastActive: '1 gün önce', role: 'user' },
+          { id: 'u_06', displayName: 'Daan Bakker', email: 'daan.b@example.nl', city: 'Amsterdam / NL', lang: 'nl', appVersion: 61, subscriptionTier: 'pro', subscriptionPlan: 'annual', subscriptionSource: 'google_play', subscriptionExpiresAt: '2027-11-01', isBlocked: false, isOnline: true, totalKm: 6390, bikeCount: 2, lastActive: '8 dk önce', role: 'user' },
+          { id: 'u_07', displayName: 'Kenji Sato', email: 'kenji.s@example.jp', city: 'Tokyo / JP', lang: 'ja', appVersion: 60, subscriptionTier: 'free', subscriptionPlan: 'none', subscriptionSource: 'none', subscriptionExpiresAt: '-', isBlocked: false, isOnline: false, totalKm: 1220, bikeCount: 1, lastActive: '4 saat önce', role: 'user' },
+          { id: 'u_08', displayName: 'Bot Test Hesabı', email: 'spam.test@example.com', city: 'Bilinmiyor', lang: 'en', appVersion: 56, subscriptionTier: 'free', subscriptionPlan: 'none', subscriptionSource: 'none', subscriptionExpiresAt: '-', isBlocked: true, isOnline: false, totalKm: 0, bikeCount: 0, lastActive: '14 gün önce', role: 'user' },
+          { id: 'u_09', displayName: 'Mateusz Nowak', email: 'mateusz.n@example.pl', city: 'Kraków / PL', lang: 'pl', appVersion: 61, subscriptionTier: 'free', subscriptionPlan: 'none', subscriptionSource: 'none', subscriptionExpiresAt: '-', isBlocked: false, isOnline: false, totalKm: 1580, bikeCount: 1, lastActive: '6 saat önce', role: 'user' },
+          { id: 'u_10', displayName: 'Carlos Ruiz', email: 'carlos.r@example.es', city: 'Barselona / ES', lang: 'es', appVersion: 61, subscriptionTier: 'pro', subscriptionPlan: 'monthly', subscriptionSource: 'app_store', subscriptionExpiresAt: '2027-01-09', isBlocked: false, isOnline: false, totalKm: 3110, bikeCount: 2, lastActive: '1 saat önce', role: 'user' }
+        ],
+        rides: [
+          { id: 'r_101', title: 'Darıca Sahil Sabah Tempo', userId: 'u_01', userName: 'Mustafa Gökhan K.', distanceKm: 42.6, avgSpeedKmh: 28.4, durationMin: 90, elevationM: 320, source: 'wear_os', visibility: 'public', date: '2026-12-31' },
+          { id: 'r_102', title: 'Belgrad Ormanı Gravel', userId: 'u_02', userName: 'Kerem Yılmaz', distanceKm: 31.2, avgSpeedKmh: 21.8, durationMin: 86, elevationM: 510, source: 'android', visibility: 'public', date: '2026-12-30' },
+          { id: 'r_103', title: 'Navigli Akşam Turu', userId: 'u_03', userName: 'Elena Rossi', distanceKm: 54.0, avgSpeedKmh: 30.1, durationMin: 108, elevationM: 180, source: 'apple_watch', visibility: 'friends', date: '2026-12-30' },
+          { id: 'r_104', title: 'Isar Nehri Keyif', userId: 'u_04', userName: 'Lukas Weber', distanceKm: 24.5, avgSpeedKmh: 22.0, durationMin: 67, elevationM: 140, source: 'android', visibility: 'private', date: '2026-12-29' },
+          { id: 'r_105', title: 'Amstel Rüzgar Antrenmanı', userId: 'u_06', userName: 'Daan Bakker', distanceKm: 68.4, avgSpeedKmh: 32.5, durationMin: 126, elevationM: 95, source: 'ios', visibility: 'public', date: '2026-12-31' },
+          { id: 'r_106', title: 'Montjuïc Tırmanış', userId: 'u_10', userName: 'Carlos Ruiz', distanceKm: 38.9, avgSpeedKmh: 24.3, durationMin: 96, elevationM: 740, source: 'ios', visibility: 'public', date: '2026-12-28' }
+        ],
+        bikes: [
+          { id: 'b_01', userId: 'u_01', ownerName: 'Mustafa Gökhan K.', name: 'Canyon Grail CF SL', category: 'Gravel', chainKm: 1840, tireKm: 2620, brakeKm: 1120 },
+          { id: 'b_02', userId: 'u_01', ownerName: 'Mustafa Gökhan K.', name: 'Trek Domane AL 4', category: 'Yol', chainKm: 640, tireKm: 1450, brakeKm: 640 },
+          { id: 'b_03', userId: 'u_02', ownerName: 'Kerem Yılmaz', name: 'Giant Revolt 1', category: 'Gravel', chainKm: 2150, tireKm: 2980, brakeKm: 1800 },
+          { id: 'b_04', userId: 'u_03', ownerName: 'Elena Rossi', name: 'Pinarello Razha', category: 'Yol', chainKm: 920, tireKm: 1840, brakeKm: 920 },
+          { id: 'b_05', userId: 'u_06', ownerName: 'Daan Bakker', name: 'Specialized Tarmac', category: 'Yol', chainKm: 3100, tireKm: 3100, brakeKm: 2400 },
+          { id: 'b_06', userId: 'u_09', ownerName: 'Mateusz Nowak', name: 'Orbea Alma M50', category: 'MTB', chainKm: 780, tireKm: 1120, brakeKm: 520 }
+        ],
+        wear_rides: [
+          { id: 'wr_901', userId: 'u_01', userName: 'Mustafa Gökhan K.', platform: 'Wear OS', distanceKm: 18.4, syncedToPhone: true, recordedAt: '2026-12-31 08:15' },
+          { id: 'wr_902', userId: 'u_03', userName: 'Elena Rossi', platform: 'watchOS', distanceKm: 22.1, syncedToPhone: false, recordedAt: '2026-12-30 19:40' },
+          { id: 'wr_903', userId: 'u_02', userName: 'Kerem Yılmaz', platform: 'Wear OS', distanceKm: 12.7, syncedToPhone: true, recordedAt: '2026-12-29 17:10' }
+        ],
+        wearPairingCodes: [
+          { id: '482910', userName: 'Mustafa Gökhan K.', device: 'Galaxy Watch 7 (Wear OS)', status: 'claimed', expiresAt: '2026-12-31 06:00' },
+          { id: '739204', userName: 'Elena Rossi', device: 'Apple Watch Ultra 2', status: 'active', expiresAt: '2026-12-31 06:15' },
+          { id: '190442', userName: 'Lukas Weber', device: 'Pixel Watch 3', status: 'expired', expiresAt: '2026-12-30 22:00' }
+        ],
+        groupRides: [
+          { id: 'GR-4821', title: 'Kocaeli Pazar Pelotonu', leaderName: 'Mustafa Gökhan K.', onlineCount: 7, totalCount: 11, surface: 'Asfalt', status: 'active', members: ['Mustafa Gökhan K. (Lider)', 'Kerem Yılmaz', 'Emre A.', 'Selin K.'] },
+          { id: 'GR-7310', title: 'Milano Gece Sürüşü', leaderName: 'Elena Rossi', onlineCount: 4, totalCount: 6, surface: 'Asfalt', status: 'active', members: ['Elena Rossi (Lider)', 'Marco B.', 'Giulia T.'] },
+          { id: 'GR-2209', title: 'Amstel Sabah Grubu', leaderName: 'Daan Bakker', onlineCount: 0, totalCount: 8, surface: 'Gravel', status: 'ended', members: ['Daan Bakker (Lider)', 'Bram V.'] }
+        ],
+        voiceRooms: [
+          { id: 'vr_01', title: 'Kocaeli Peloton Telsiz', activeSpeakers: 3, clipCount: 42, status: 'live' },
+          { id: 'vr_02', title: 'Milano Ekip Kanalı', activeSpeakers: 1, clipCount: 18, status: 'live' }
+        ],
+        world_active_riders: [
+          { id: 'u_01', regionLabel: 'Darıca / TR', bikeType: 'Gravel', speedKmh: 28.4, distanceKm: 18.2, isLive: true, ageMin: 2 },
+          { id: 'u_02', regionLabel: 'İstanbul / TR', bikeType: 'Gravel', speedKmh: 22.1, distanceKm: 11.4, isLive: true, ageMin: 4 },
+          { id: 'u_03', regionLabel: 'Milano / IT', bikeType: 'Yol', speedKmh: 31.0, distanceKm: 27.6, isLive: true, ageMin: 6 },
+          { id: 'u_06', regionLabel: 'Amsterdam / NL', bikeType: 'Yol', speedKmh: 33.4, distanceKm: 39.0, isLive: true, ageMin: 18 },
+          { id: 'u_10', regionLabel: 'Barselona / ES', bikeType: 'Yol', speedKmh: 0, distanceKm: 38.9, isLive: false, ageMin: 60 }
+        ],
+        world_stats: [
+          { id: 'global', dailyKm: 1420, weeklyKm: 12850, monthlyKm: 48300, activeRiders: 18, trendDays: ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'], trendKm: [1650, 1420, 1980, 1740, 2110, 2530, 1420] }
+        ],
+        challenges: [
+          { id: 'ch_01', title: 'Ocak 250 km Kış Hedefi', metric: 'distanceKm', targetValue: 250, participants: 142, completed: 38, active: true, endsAt: '2027-01-31' },
+          { id: 'ch_02', title: 'Tırmanış Ustası (2.000m)', metric: 'elevationM', targetValue: 2000, participants: 84, completed: 19, active: true, endsAt: '2027-01-15' },
+          { id: 'ch_03', title: 'Yılsonu 5 Sürüş Serisi', metric: 'rideCount', targetValue: 5, participants: 210, completed: 164, active: false, endsAt: '2026-12-31' }
+        ],
+        support_tickets: [
+          { id: 'tk_01', type: 'bug', userId: 'u_03', userName: 'Elena Rossi', subject: 'watchOS sürüşü telefona geç senkronlandı', detail: 'Sürüş bittikten sonra wear_rides belgesi syncedToPhone: false olarak kaldı.', status: 'open', createdAt: '2026-12-30 20:10', adminNote: '' },
+          { id: 'tk_02', type: 'report', userId: 'u_08', userName: 'Bot Test Hesabı', subject: 'Sahte GPS hız verisi (148 km/s)', detail: 'Liderlik tablosunda anormal hız tespiti nedeniyle otomatik işaretlendi.', status: 'investigating', createdAt: '2026-12-29 15:40', adminNote: 'Hesap engellendi.' },
+          { id: 'tk_03', type: 'billing', userId: 'u_10', userName: 'Carlos Ruiz', subject: 'App Store Pro yenileme faturası', detail: 'Yıllık pakete geçiş hakkında bilgi talep edildi.', status: 'resolved', createdAt: '2026-12-28 11:05', adminNote: 'Yanıtlandı.' }
+        ],
+        app_config: [
+          { id: 'global', activeUiVersion: 'v2', maintenanceMode: false, announcementBanner: 'PedalTra v61 yayında! Yeni 13 renk teması ve Wear OS canlı senkron aktif.', featureFlags: { pedaltraWorld: true, flyover3D: true, aiCoach: true, groupVoice: true, wearSync: true, gpxExport: true } },
+          { id: 'version', latestVersionCode: 61, minRequiredVersionCode: 58, updateMessage: 'Kritik Wear OS senkron iyileştirmeleri ve performans güncellemeleri.' },
+          {
+            id: 'plans',
+            features: [
+              { key: 'pedaltraWorld', name: 'PedalTra World', desc: 'Canlı anonim dünya haritası ve kümeleme', enabled: true, plan: 'free', freeLimit: 'Tam erişim' },
+              { key: 'flyover3D', name: '3D Flyover Oynatıcı', desc: 'AWS Terrarium 3D rota uçuş önizlemesi', enabled: true, plan: 'pro', freeLimit: 'Kilitli (Pro)' },
+              { key: 'aiCoach', name: 'Gemini AI Koç', desc: 'Akıllı sürüş analizi ve kişisel antrenör', enabled: true, plan: 'pro', freeLimit: 'Haftada 1 özet' },
+              { key: 'groupVoice', name: 'Grup Telsiz', desc: 'Grup sürüşünde canlı bas-konuş ses klipleri', enabled: true, plan: 'pro', freeLimit: 'Sadece dinleme' },
+              { key: 'wearSync', name: 'Wear OS / watchOS Senkron', desc: 'Bağımsız saat kaydı ve canlı nabız köprüsü', enabled: true, plan: 'free', freeLimit: 'Tam erişim' },
+              { key: 'gpxExport', name: 'GPX / FIT İçe & Dışa Aktarım', desc: 'Rota dosyası yükleme ve dışa aktarma', enabled: true, plan: 'pro', freeLimit: 'Sadece içe aktar' },
+              { key: 'unlimitedGarage', name: 'Sınırsız Sanal Garaj', desc: 'Çoklu bisiklet ve bileşen aşınma takibi', enabled: true, plan: 'pro', freeLimit: 'En fazla 1 bisiklet' },
+              { key: 'customThemes', name: '13 Özel Renk Teması', desc: 'Kişiselleştirilebilir temalar ve Gece Kokpiti', enabled: true, plan: 'pro', freeLimit: '4 temel tema' },
+              { key: 'geotaggedMedia', name: 'Haritada Konumlu Medya', desc: 'Rota üzerinde 30 sn video ve fotoğraf oynatma', enabled: true, plan: 'free', freeLimit: 'Sürüş başı 3 medya' },
+              { key: 'offlineSync', name: 'Çevrimdışı Sürüş Kuyruğu', desc: 'İnternetsiz sürüş kaydı ve otomatik senkron', enabled: true, plan: 'free', freeLimit: 'Tam erişim' }
+            ]
+          }
+        ],
+        admin_notifications: [
+          { id: 'n_01', target: 'all_users', title: 'PedalTra v61 Yayında!', body: 'Yeni temalar ve gelişmiş sürüş özeti şimdi kullanılabilir.', sentAt: '2026-12-30 14:20', status: 'sent' },
+          { id: 'n_02', target: 'lang_tr', title: 'Yılsonu Sürüş Meydan Okuması', body: 'Bu hafta 100 km hedefini tamamla, rozetini kap!', sentAt: '2026-12-28 09:00', status: 'sent' }
+        ],
+        audit_logs: [
+          { id: 'al_01', time: '2026-12-31 05:50', actor: 'gkoylu@gmail.com', action: 'SYSTEM_INIT', target: 'PedalTra ERP', detail: 'ERP kontrol merkezi başlatıldı.' }
+        ],
+        deployChecklistDone: [false, false, false, false, false]
+      };
+    }
+
+    // =========================================================================
+    // 2. UYGULAMA DURUMU & LOCALSTORAGE (try/catch korumalı)
+    // =========================================================================
+    let state = loadDemoState();
+    let isLiveMode = false;
+    let fbApp = null;
+    let fbDb = null;
+    let fbAuth = null;
+    let activeView = 'dashboard';
+    let activeRideTab = 'rides';
+    let selectedExplorerDocId = null;
+    let selectedUserIds = new Set();
+    let charts = {};
+
+    function safeGetStorage(key) {
+      try { return localStorage.getItem(key); } catch (e) { return null; }
+    }
+    function safeSetStorage(key, val) {
+      try { localStorage.setItem(key, val); } catch (e) {}
+    }
+
+    function loadDemoState() {
+      const raw = safeGetStorage(STORAGE_KEY_DATA);
+      const seed = buildSeedState();
+      if (raw) {
+        try {
+          const parsed = JSON.parse(raw);
+          return { ...seed, ...parsed };
+        } catch (e) {}
+      }
+      return seed;
+    }
+
+    function persistState() {
+      if (!isLiveMode) {
+        safeSetStorage(STORAGE_KEY_DATA, JSON.stringify(state));
+      }
+    }
+
+    function addAudit(action, target, detail) {
+      state.audit_logs = state.audit_logs || [];
+      state.audit_logs.unshift({
+        id: 'al_' + Date.now().toString().slice(-6),
+        time: new Date().toLocaleString('tr-TR'),
+        actor: document.getElementById('adminDisplayEmail')?.textContent || ADMIN_EMAIL,
+        action,
+        target,
+        detail
+      });
+      if (state.audit_logs.length > 200) state.audit_logs.pop();
+    }
+
+    // =========================================================================
+    // 3. YARDIMCI UI FONKSİYONLARI
+    // =========================================================================
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const colors = {
+        success: 'border-emerald-400/40 bg-emerald-950/90 text-emerald-200',
+        error: 'border-rose-400/40 bg-rose-950/90 text-rose-200',
+        warning: 'border-amber-400/40 bg-amber-950/90 text-amber-200',
+        info: 'border-cyan-400/40 bg-slate-900/95 text-cyan-100'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto border rounded-xl px-4 py-3 text-xs font-semibold shadow-xl flex items-center gap-2 ${colors[type] || colors.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.25s'; setTimeout(() => el.remove(), 260); }, 3200);
+    }
+
+    function openModal(title, bodyHtml, footerButtons = []) {
+      document.getElementById('modalTitle').textContent = title;
+      document.getElementById('modalBody').innerHTML = bodyHtml;
+      const footer = document.getElementById('modalFooter');
+      footer.innerHTML = '';
+      footerButtons.forEach(btn => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = btn.label;
+        b.className = btn.className || 'px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white';
+        b.addEventListener('click', () => btn.onClick && btn.onClick());
+        footer.appendChild(b);
+      });
+      const overlay = document.getElementById('modalOverlay');
+      overlay.classList.remove('hidden');
+      overlay.classList.add('flex');
+      refreshIcons();
+    }
+
+    function closeModal() {
+      const overlay = document.getElementById('modalOverlay');
+      overlay.classList.add('hidden');
+      overlay.classList.remove('flex');
+    }
+
+    function confirmAction(title, description, onConfirm) {
+      openModal(title, `<p class="text-slate-300 text-sm leading-relaxed">${escapeHtml(description)}</p>`, [
+        { label: 'Vazgeç', className: 'px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200', onClick: closeModal },
+        { label: 'Evet, Onayla', className: 'px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-xs font-bold', onClick: () => { closeModal(); onConfirm(); } }
+      ]);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    function refreshIcons() {
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        try { window.lucide.createIcons(); } catch (e) {}
+      }
+    }
+
+    // =========================================================================
+    // 4. FİREBASE BAĞLANTISI (Canlı GitHub Pages Modu)
+    // =========================================================================
+    function getSavedFirebaseConfig() {
+      const raw = safeGetStorage(STORAGE_KEY_CONFIG);
+      if (!raw) return null;
+      try { return JSON.parse(raw); } catch (e) { return null; }
+    }
+
+    function initFirebaseIfConfigured() {
+      const cfg = getSavedFirebaseConfig();
+      if (!cfg || !cfg.apiKey || !cfg.projectId || !window.firebase) return false;
+      try {
+        if (!firebase.apps.length) fbApp = firebase.initializeApp(cfg);
+        else fbApp = firebase.app();
+        fbAuth = firebase.auth();
+        const dbId = (cfg.databaseId || DEFAULT_DB_ID).trim();
+        fbDb = (dbId && dbId !== '(default)') ? firebase.firestore(fbApp) : firebase.firestore();
+        if (dbId && dbId !== '(default)' && fbDb.settings) {
+          try { fbDb.settings({ databaseId: dbId }); } catch (e) {}
+        }
+        return true;
+      } catch (e) {
+        console.warn('Firebase init error:', e);
+        return false;
+      }
+    }
+
+    function openFirebaseConfigModal() {
+      const cfg = getSavedFirebaseConfig() || { databaseId: DEFAULT_DB_ID, projectId: '', apiKey: '', authDomain: '', appId: '' };
+      openModal('Firebase Bağlantı Ayarları', `
+        <p class="text-xs text-slate-400">Canlı verilerinize GitHub Pages üzerinden erişmek için Firebase Web SDK ayarlarınızı girin. Bilgiler yalnızca bu tarayıcıda saklanır.</p>
+        <div class="space-y-2.5 pt-2">
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">API Key</label>
+            <input id="fbCfgApiKey" value="${escapeHtml(cfg.apiKey || '')}" placeholder="AIza..." class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs font-mono text-white" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Project ID</label>
+              <input id="fbCfgProjectId" value="${escapeHtml(cfg.projectId || '')}" placeholder="pedaltra-prod" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs font-mono text-white" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Auth Domain</label>
+              <input id="fbCfgAuthDomain" value="${escapeHtml(cfg.authDomain || '')}" placeholder="pedaltra.firebaseapp.com" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs font-mono text-white" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Named Firestore Database ID</label>
+            <input id="fbCfgDbId" value="${escapeHtml(cfg.databaseId || DEFAULT_DB_ID)}" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs font-mono text-cyan-300" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">App ID</label>
+            <input id="fbCfgAppId" value="${escapeHtml(cfg.appId || '')}" placeholder="1:123456:web:abcdef" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs font-mono text-white" />
+          </div>
+        </div>
+      `, [
+        { label: 'İptal', className: 'px-4 py-2 rounded-xl bg-slate-800 text-xs font-semibold text-slate-200', onClick: closeModal },
+        { label: 'Kaydet', className: 'px-4 py-2 rounded-xl bg-cyan-400 text-slate-950 text-xs font-bold', onClick: () => {
+          const next = {
+            apiKey: document.getElementById('fbCfgApiKey').value.trim(),
+            projectId: document.getElementById('fbCfgProjectId').value.trim(),
+            authDomain: document.getElementById('fbCfgAuthDomain').value.trim(),
+            databaseId: document.getElementById('fbCfgDbId').value.trim() || DEFAULT_DB_ID,
+            appId: document.getElementById('fbCfgAppId').value.trim()
+          };
+          safeSetStorage(STORAGE_KEY_CONFIG, JSON.stringify(next));
+          closeModal();
+          showToast('Firebase ayarları kaydedildi.', 'success');
+        }}
+      ]);
+    }
+
+    async function syncFromLiveFirestore() {
+      if (!isLiveMode || !fbDb) return;
+      try {
+        const cols = ['users', 'rides', 'groupRides', 'voiceRooms', 'world_active_riders', 'world_stats', 'challenges', 'support_tickets', 'app_config', 'admin_notifications', 'wearPairingCodes'];
+        for (const col of cols) {
+          try {
+            const snap = await fbDb.collection(col).limit(200).get();
+            if (!snap.empty) {
+              state[col] = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+            }
+          } catch (innerErr) {}
+        }
+        renderAll();
+        showToast('Canlı Firestore verileri güncellendi.', 'success');
+      } catch (e) {
+        showToast('Firestore okuma hatası: ' + (e.message || e), 'error');
+      }
+    }
+
+    async function liveWrite(col, id, data) {
+      if (isLiveMode && fbDb) {
+        try { await fbDb.collection(col).doc(String(id)).set(data, { merge: true }); }
+        catch (e) { showToast('Canlı yazma hatası: ' + (e.message || e), 'error'); }
+      }
+    }
+
+    async function liveDelete(col, id) {
+      if (isLiveMode && fbDb) {
+        try { await fbDb.collection(col).doc(String(id)).delete(); }
+        catch (e) { showToast('Canlı silme hatası: ' + (e.message || e), 'error'); }
+      }
+    }
+
+    // =========================================================================
+    // 5. GÖRÜNÜM GEÇİŞLERİ
+    // =========================================================================
+    const VIEW_META = {
+      dashboard: ['Genel Bakış & İstatistikler', 'PedalTra ekosisteminin anlık durumu ve performans metrikleri'],
+      finance: ['Gelir & Abonelik Analitiği', 'MRR, ARR, mağaza komisyonları sonrası net gelir ve Pro paket yönetimi'],
+      users: ['Kullanıcı Yönetimi (CRM)', 'Kullanıcı durumları, abonelikler, toplu işlemler ve hesap detayları'],
+      rides: ['Sürüşler, Garaj & Saat Senkronu', 'Sürüş kayıtları, bileşen aşınması, wear_rides ve eşleştirme kodları'],
+      world: ['Grup Sürüşleri, Telsiz & World', 'Canlı odalar, anonim dünya pinleri ve global sayaçlar'],
+      challenges: ['Hedefler & Meydan Okumalar', 'Topluluk kupa hedefleri, katılım oranları ve kampanya yönetimi'],
+      moderation: ['Moderasyon & Destek Talepleri', 'Kullanıcı şikayetleri, hata bildirimleri ve hızlı müdahale'],
+      notifications: ['Bildirim & FCM Yönetimi', '9 dil topic segmentasyonlu push bildirim kuyruğu ve şablonlar'],
+      config: ['Sistem & UI Sürümü Ayarları', 'Global UI v1 / UI v2 geçişi, sürüm kapısı ve özellik bayrakları'],
+      explorer: ['Firestore Ham Veri Gezgini', 'Tüm koleksiyonları JSON olarak görüntüle, düzenle ve sil'],
+      audit: ['Denetim Kaydı & Sistem Sağlığı', 'Yönetici işlem geçmişi, sürüm benimsenmesi ve sistem metrikleri'],
+      deploy: ['GitHub Pages & Güvenlik Rehberi', 'Tek dosya dağıtım, index.html indirme ve Firestore kuralları']
+    };
+
+    function switchView(viewName) {
+      activeView = viewName;
+      document.querySelectorAll('main > section').forEach(s => s.classList.add('hidden'));
+      const target = document.getElementById(`view-${viewName}`);
+      if (target) target.classList.remove('hidden');
+
+      document.querySelectorAll('.nav-item').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.view === viewName);
+      });
+
+      const meta = VIEW_META[viewName] || ['PedalTra ERP', ''];
+      document.getElementById('pageTitle').textContent = meta[0];
+      document.getElementById('pageSubtitle').textContent = meta[1];
+
+      document.getElementById('sidebar').classList.add('-translate-x-full');
+      document.getElementById('sidebarBackdrop').classList.add('hidden');
+
+      if (viewName === 'dashboard') renderDashboardCharts();
+      if (viewName === 'finance') renderFinanceModule();
+      if (viewName === 'explorer') renderExplorer();
+      if (viewName === 'audit') renderAuditModule();
+      if (viewName === 'deploy') renderDeployChecklist();
+      refreshIcons();
+    }
+
+    function enterErp(live = false, email = ADMIN_EMAIL) {
+      isLiveMode = live;
+      document.getElementById('authGate').classList.add('hidden');
+      document.getElementById('erpShell').classList.remove('hidden');
+      document.getElementById('adminDisplayEmail').textContent = email;
+
+      const badge = document.getElementById('modeBadge');
+      if (live) {
+        badge.className = 'text-[10px] font-semibold text-emerald-300 flex items-center gap-1';
+        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 status-pulse"></span> CANLI FİREBASE';
+      } else {
+        badge.className = 'text-[10px] font-semibold text-amber-300 flex items-center gap-1';
+        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-400 status-pulse"></span> DEMO MODU';
+      }
+      renderAll();
+      if (live) syncFromLiveFirestore();
+    }
+
+    // =========================================================================
+    // 6. AKILLI SİSTEM UYARILARI
+    // =========================================================================
+    function computeAlerts() {
+      const alerts = [];
+      const openTickets = (state.support_tickets || []).filter(t => t.status === 'open').length;
+      if (openTickets > 0) alerts.push({ text: `${openTickets} adet açık destek/moderasyon talebi bekliyor.`, view: 'moderation', color: 'text-rose-300' });
+
+      const unsyncedWear = (state.wear_rides || []).filter(w => !w.syncedToPhone).length;
+      if (unsyncedWear > 0) alerts.push({ text: `${unsyncedWear} saat sürüşü henüz telefona senkronlanmadı.`, view: 'rides', color: 'text-amber-300' });
+
+      const stalePins = (state.world_active_riders || []).filter(p => !p.isLive || p.ageMin > 15).length;
+      if (stalePins > 0) alerts.push({ text: `PedalTra World'de ${stalePins} adet eski pin temizlenebilir.`, view: 'world', color: 'text-cyan-300' });
+
+      const expiredCodes = (state.wearPairingCodes || []).filter(c => c.status === 'expired').length;
+      if (expiredCodes > 0) alerts.push({ text: `${expiredCodes} süresi dolmuş saat eşleştirme kodu var.`, view: 'rides', color: 'text-slate-300' });
+
+      return alerts;
+    }
+
+    function updateBadges() {
+      document.getElementById('navUserCount').textContent = state.users.length;
+      const openCount = (state.support_tickets || []).filter(t => t.status !== 'resolved').length;
+      const openEl = document.getElementById('navOpenTickets');
+      openEl.textContent = openCount;
+      openEl.classList.toggle('hidden', openCount === 0);
+
+      const alerts = computeAlerts();
+      const badge = document.getElementById('alertsBadge');
+      badge.textContent = alerts.length;
+      badge.classList.toggle('hidden', alerts.length === 0);
+    }
+
+    // =========================================================================
+    // 7. RENDER FONKSİYONLARI
+    // =========================================================================
+    function renderAll() {
+      renderKpis();
+      renderUsers();
+      renderRidesModule();
+      renderWorldModule();
+      renderChallengesModule();
+      renderModerationModule();
+      renderNotifications();
+      renderConfig();
+      renderAuditModule();
+      renderDeployChecklist();
+      updateBadges();
+      if (activeView === 'dashboard') renderDashboardCharts();
+      if (activeView === 'finance') renderFinanceModule();
+      if (activeView === 'explorer') renderExplorer();
+      refreshIcons();
+    }
+
+    function renderKpis() {
+      const totalUsers = state.users.length;
+      const proUsers = state.users.filter(u => u.subscriptionTier === 'pro').length;
+      const onlineUsers = state.users.filter(u => u.isOnline && !u.isBlocked).length;
+      const blockedUsers = state.users.filter(u => u.isBlocked).length;
+      const totalKm = state.users.reduce((sum, u) => sum + (Number(u.totalKm) || 0), 0);
+      const ws = state.world_stats[0] || { dailyKm: 0, weeklyKm: 0, monthlyKm: 0 };
+
+      const cards = [
+        { label: 'Toplam Kullanıcı', value: totalUsers, sub: `${blockedUsers} engelli hesap`, icon: 'users', accent: 'text-cyan-400 bg-cyan-500/15 border-cyan-400/25' },
+        { label: 'Pro Aboneler', value: proUsers, sub: `%${totalUsers ? Math.round((proUsers / totalUsers) * 100) : 0} dönüşüm oranı`, icon: 'crown', accent: 'text-lime-300 bg-lime-400/15 border-lime-300/25' },
+        { label: 'Şu An Canlı Sürücü', value: onlineUsers, sub: `${state.groupRides.filter(g => g.status === 'active').length} aktif grup sürüşü`, icon: 'radio', accent: 'text-emerald-400 bg-emerald-500/15 border-emerald-400/25' },
+        { label: 'Toplam Mesafe', value: `${totalKm.toLocaleString('tr-TR')} km`, sub: `Bugün: ${Number(ws.dailyKm || 0).toLocaleString('tr-TR')} km`, icon: 'gauge', accent: 'text-amber-300 bg-amber-500/15 border-amber-400/25' }
+      ];
+
+      document.getElementById('kpiGrid').innerHTML = cards.map(c => `
+        <div class="glass rounded-2xl p-4 sm:p-5 flex flex-col gap-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-slate-400">${escapeHtml(c.label)}</span>
+            <span class="w-8 h-8 rounded-xl border flex items-center justify-center ${c.accent}">
+              <i data-lucide="${c.icon}" class="w-4 h-4"></i>
+            </span>
+          </div>
+          <div>
+            <div class="text-xl sm:text-2xl font-extrabold text-white tracking-tight">${escapeHtml(c.value)}</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(c.sub)}</div>
+          </div>
+        </div>
+      `).join('');
+
+      const globalCfg = state.app_config.find(x => x.id === 'global') || { activeUiVersion: 'v2' };
+      const verCfg = state.app_config.find(x => x.id === 'version') || { latestVersionCode: 61, minRequiredVersionCode: 58 };
+      document.getElementById('dashActiveUi').textContent = `UI ${globalCfg.activeUiVersion || 'v2'}`;
+      document.getElementById('dashLatestVer').textContent = verCfg.latestVersionCode ?? 61;
+      document.getElementById('dashMinVer').textContent = verCfg.minRequiredVersionCode ?? 58;
+    }
+
+    function destroyChart(id) {
+      if (charts[id]) { charts[id].destroy(); delete charts[id]; }
+    }
+
+    function renderDashboardCharts() {
+      if (!window.Chart) return;
+      Chart.defaults.color = '#94a3b8';
+      Chart.defaults.font.family = 'Inter, sans-serif';
+
+      destroyChart('trend');
+      const ws = state.world_stats[0] || { trendDays: ['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'], trendKm: [1200,1400,1500,1300,1900,2200,1420] };
+      const trendCtx = document.getElementById('ridesTrendChart');
+      if (trendCtx) {
+        charts.trend = new Chart(trendCtx, {
+          type: 'line',
+          data: {
+            labels: ws.trendDays || ['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'],
+            datasets: [{
+              label: 'Mesafe (km)',
+              data: ws.trendKm || [0,0,0,0,0,0,0],
+              borderColor: '#22d3ee',
+              backgroundColor: 'rgba(34, 211, 238, 0.14)',
+              fill: true, tension: 0.38, borderWidth: 2.5,
+              pointBackgroundColor: '#bdfd3b', pointRadius: 4
+            }]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: { x: { grid: { color: 'rgba(148,163,184,0.08)' } }, y: { grid: { color: 'rgba(148,163,184,0.08)' }, beginAtZero: true } }
+          }
+        });
+      }
+
+      destroyChart('tier');
+      const proAnnual = state.users.filter(u => u.subscriptionTier === 'pro' && u.subscriptionPlan === 'annual').length;
+      const proMonthly = state.users.filter(u => u.subscriptionTier === 'pro' && u.subscriptionPlan === 'monthly').length;
+      const freeCount = state.users.filter(u => u.subscriptionTier !== 'pro').length;
+      const tierCtx = document.getElementById('tierChart');
+      if (tierCtx) {
+        charts.tier = new Chart(tierCtx, {
+          type: 'doughnut',
+          data: { labels: ['Pro Yıllık', 'Pro Aylık', 'Free'], datasets: [{ data: [proAnnual, proMonthly, freeCount], backgroundColor: ['#bdfd3b', '#22d3ee', '#334155'], borderWidth: 0 }] },
+          options: { responsive: true, maintainAspectRatio: false, cutout: '66%', plugins: { legend: { position: 'bottom', labels: { padding: 14 } } } }
+        });
+      }
+
+      destroyChart('lang');
+      const langCounts = {};
+      state.users.forEach(u => { const l = (u.lang || 'tr').toUpperCase(); langCounts[l] = (langCounts[l] || 0) + 1; });
+      const langCtx = document.getElementById('langChart');
+      if (langCtx) {
+        charts.lang = new Chart(langCtx, {
+          type: 'bar',
+          data: { labels: Object.keys(langCounts), datasets: [{ label: 'Kullanıcı', data: Object.values(langCounts), backgroundColor: '#22d3ee', borderRadius: 8 }] },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false } }, y: { grid: { color: 'rgba(148,163,184,0.08)' }, ticks: { precision: 0 }, beginAtZero: true } } }
+        });
+      }
+
+      destroyChart('bike');
+      const bikeCounts = {};
+      state.bikes.forEach(b => { const cat = b.category || 'Diğer'; bikeCounts[cat] = (bikeCounts[cat] || 0) + 1; });
+      const bikeCtx = document.getElementById('bikeChart');
+      if (bikeCtx) {
+        charts.bike = new Chart(bikeCtx, {
+          type: 'bar',
+          data: { labels: Object.keys(bikeCounts), datasets: [{ label: 'Bisiklet Sayısı', data: Object.values(bikeCounts), backgroundColor: ['#bdfd3b', '#22d3ee', '#fbbf24', '#fb7185'], borderRadius: 8 }] },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false } }, y: { grid: { color: 'rgba(148,163,184,0.08)' }, ticks: { precision: 0 }, beginAtZero: true } } }
+        });
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // FINANCE MODULE
+    // -------------------------------------------------------------------------
+    function renderFinanceModule() {
+      const mPrice = Number(document.getElementById('priceMonthlyInput')?.value) || 89;
+      const aPrice = Number(document.getElementById('priceAnnualInput')?.value) || 699;
+      const proUsers = state.users.filter(u => u.subscriptionTier === 'pro');
+      const monthlySubs = proUsers.filter(u => u.subscriptionPlan === 'monthly').length;
+      const annualSubs = proUsers.filter(u => u.subscriptionPlan === 'annual').length;
+      const grossMrr = monthlySubs * mPrice + annualSubs * (aPrice / 12);
+      const netMrr = grossMrr * 0.85; // %15 Google Play / App Store Small Business fee
+      const arr = grossMrr * 12;
+
+      document.getElementById('financeKpiGrid').innerHTML = [
+        { label: 'Brüt MRR (Aylık)', val: `₺${Math.round(grossMrr).toLocaleString('tr-TR')}`, sub: `${monthlySubs} aylık + ${annualSubs} yıllık`, cls: 'text-cyan-400' },
+        { label: 'Net MRR (%15 Kom. Sonrası)', val: `₺${Math.round(netMrr).toLocaleString('tr-TR')}`, sub: 'Tahmini ele geçen', cls: 'text-lime-300' },
+        { label: 'Yıllık Projeksiyon (ARR)', val: `₺${Math.round(arr).toLocaleString('tr-TR')}`, sub: 'Mevcut aktif abonelikler', cls: 'text-emerald-400' },
+        { label: 'Pro Kullanıcı Başına (ARPU)', val: `₺${proUsers.length ? Math.round(grossMrr / proUsers.length) : 0}`, sub: `${proUsers.length} aktif Pro hesap`, cls: 'text-amber-300' }
+      ].map(k => `
+        <div class="glass rounded-2xl p-4">
+          <div class="text-xs text-slate-400">${k.label}</div>
+          <div class="text-2xl font-extrabold mt-1 ${k.cls}">${k.val}</div>
+          <div class="text-[11px] text-slate-500 mt-0.5">${k.sub}</div>
+        </div>
+      `).join('');
+
+      document.getElementById('proSubsTableBody').innerHTML = proUsers.map(u => `
+        <tr class="hover:bg-white/[0.03]">
+          <td class="px-4 py-3">
+            <div class="font-semibold text-white text-sm">${escapeHtml(u.displayName)}</div>
+            <div class="text-xs text-slate-400">${escapeHtml(u.email)}</div>
+          </td>
+          <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full bg-lime-400/15 text-lime-300 text-xs font-bold uppercase">${escapeHtml(u.subscriptionPlan || 'annual')}</span></td>
+          <td class="px-4 py-3 text-xs text-slate-300 font-mono">${escapeHtml(u.subscriptionSource || 'google_play')}</td>
+          <td class="px-4 py-3 text-xs font-mono text-cyan-300">${escapeHtml(u.subscriptionExpiresAt || '2027-12-31')}</td>
+          <td class="px-4 py-3 text-right whitespace-nowrap space-x-1">
+            <button data-act="extend-sub" data-id="${escapeHtml(u.id)}" class="px-2.5 py-1 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-200 text-xs font-semibold">+30 Gün</button>
+            <button data-act="downgrade-sub" data-id="${escapeHtml(u.id)}" class="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 text-xs font-semibold">Free Yap</button>
+          </td>
+        </tr>
+      `).join('') || `<tr><td colspan="5" class="px-4 py-6 text-center text-xs text-slate-500">Aktif Pro abone yok.</td></tr>`;
+
+      if (!window.Chart) return;
+      destroyChart('revenue');
+      const revCtx = document.getElementById('revenueChart');
+      if (revCtx) {
+        const base = Math.max(grossMrr, 100);
+        charts.revenue = new Chart(revCtx, {
+          type: 'bar',
+          data: {
+            labels: ['Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'],
+            datasets: [
+              { label: 'Brüt (₺)', data: [0.55, 0.68, 0.74, 0.82, 0.91, 1].map(m => Math.round(base * m)), backgroundColor: '#22d3ee', borderRadius: 6 },
+              { label: 'Net (₺)', data: [0.55, 0.68, 0.74, 0.82, 0.91, 1].map(m => Math.round(base * m * 0.85)), backgroundColor: '#bdfd3b', borderRadius: 6 }
+            ]
+          },
+          options: { responsive: true, maintainAspectRatio: false, scales: { x: { grid: { display: false } }, y: { grid: { color: 'rgba(148,163,184,0.08)' }, beginAtZero: true } } }
+        });
+      }
+
+      destroyChart('store');
+      const gp = proUsers.filter(u => u.subscriptionSource === 'google_play').length;
+      const ios = proUsers.filter(u => u.subscriptionSource === 'app_store').length;
+      const other = Math.max(0, proUsers.length - gp - ios);
+      const storeCtx = document.getElementById('storeChart');
+      if (storeCtx) {
+        charts.store = new Chart(storeCtx, {
+          type: 'doughnut',
+          data: { labels: ['Google Play', 'App Store', 'Manuel / Hediye'], datasets: [{ data: [gp, ios, other], backgroundColor: ['#34d399', '#38bdf8', '#fbbf24'], borderWidth: 0 }] },
+          options: { responsive: true, maintainAspectRatio: false, cutout: '64%', plugins: { legend: { position: 'bottom' } } }
+        });
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // USERS RENDER + BULK + PROFILE INSPECTOR
+    // -------------------------------------------------------------------------
+    function renderBulkBar() {
+      const bar = document.getElementById('bulkBar');
+      const count = selectedUserIds.size;
+      document.getElementById('bulkSelectedCount').textContent = count;
+      bar.classList.toggle('hidden', count === 0);
+    }
+
+    function renderUsers() {
+      const q = (document.getElementById('userSearch')?.value || '').toLowerCase().trim();
+      const tier = document.getElementById('userTierFilter')?.value || 'all';
+      const status = document.getElementById('userStatusFilter')?.value || 'all';
+
+      const filtered = state.users.filter(u => {
+        const matchQ = !q || `${u.displayName} ${u.email} ${u.id} ${u.city || ''}`.toLowerCase().includes(q);
+        const matchTier = tier === 'all' || u.subscriptionTier === tier;
+        const matchStatus =
+          status === 'all' ||
+          (status === 'blocked' && u.isBlocked) ||
+          (status === 'online' && u.isOnline && !u.isBlocked) ||
+          (status === 'active' && !u.isBlocked);
+        return matchQ && matchTier && matchStatus;
+      });
+
+      const tbody = document.getElementById('usersTableBody');
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="8" class="px-4 py-8 text-center text-slate-400 text-xs">Filtreye uygun kullanıcı bulunamadı.</td></tr>`;
+        renderBulkBar();
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(u => {
+        const checked = selectedUserIds.has(u.id) ? 'checked' : '';
+        const statusBadge = u.isBlocked
+          ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-500/15 text-rose-300 border border-rose-400/25">Engelli</span>`
+          : u.isOnline
+            ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-400/25 inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 status-pulse"></span> Canlı</span>`
+            : `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-800 text-slate-300">Aktif</span>`;
+
+        const tierBadge = u.subscriptionTier === 'pro'
+          ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-lime-400/15 text-lime-300 border border-lime-300/30">PRO • ${escapeHtml(u.subscriptionPlan || 'annual')}</span>`
+          : `<span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-800 text-slate-400">Free</span>`;
+
+        return `
+          <tr class="hover:bg-white/[0.03] transition">
+            <td class="px-4 py-3"><input type="checkbox" data-user-chk="${escapeHtml(u.id)}" ${checked} class="rounded border-slate-600 bg-slate-900 accent-cyan-400 cursor-pointer" /></td>
+            <td class="px-4 py-3">
+              <button data-act="inspect-user" data-id="${escapeHtml(u.id)}" class="text-left group">
+                <div class="font-semibold text-white text-sm group-hover:text-cyan-300 transition">${escapeHtml(u.displayName)}</div>
+                <div class="text-xs text-slate-400">${escapeHtml(u.email)} • <span class="font-mono text-[11px]">${escapeHtml(u.id)}</span></div>
+              </button>
+            </td>
+            <td class="px-4 py-3">${statusBadge}</td>
+            <td class="px-4 py-3">
+              <div>${tierBadge}</div>
+              <div class="text-[10px] text-slate-500 mt-0.5">${escapeHtml(u.subscriptionSource || 'none')}</div>
+            </td>
+            <td class="px-4 py-3 text-xs text-slate-300">
+              <span class="uppercase font-bold text-cyan-300">${escapeHtml(u.lang || 'tr')}</span> • v${escapeHtml(u.appVersion || 61)}
+              <div class="text-[11px] text-slate-500">${escapeHtml(u.city || '-')}</div>
+            </td>
+            <td class="px-4 py-3 font-semibold text-white text-xs">${Number(u.totalKm || 0).toLocaleString('tr-TR')} km</td>
+            <td class="px-4 py-3 text-xs text-slate-400">${escapeHtml(u.lastActive || '-')}</td>
+            <td class="px-4 py-3 text-right whitespace-nowrap">
+              <button data-act="inspect-user" data-id="${escapeHtml(u.id)}" class="p-1.5 rounded-lg hover:bg-slate-700 text-slate-300 transition" title="Detaylı Profil"><i data-lucide="eye" class="w-4 h-4"></i></button>
+              <button data-act="edit-user" data-id="${escapeHtml(u.id)}" class="p-1.5 rounded-lg hover:bg-cyan-500/20 text-cyan-300 transition" title="Düzenle"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+              <button data-act="toggle-block" data-id="${escapeHtml(u.id)}" class="p-1.5 rounded-lg hover:bg-amber-500/20 text-amber-300 transition" title="${u.isBlocked ? 'Engeli Kaldır' : 'Engelle'}"><i data-lucide="${u.isBlocked ? 'shield-check' : 'ban'}" class="w-4 h-4"></i></button>
+              <button data-act="delete-user" data-id="${escapeHtml(u.id)}" class="p-1.5 rounded-lg hover:bg-rose-500/20 text-rose-400 transition" title="Sil"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+      renderBulkBar();
+      refreshIcons();
+    }
+
+    function openUserInspector(u) {
+      const userBikes = state.bikes.filter(b => b.userId === u.id);
+      const userRides = state.rides.filter(r => r.userId === u.id);
+      openModal(`Kullanıcı 360° Özeti — ${u.displayName}`, `
+        <div class="space-y-4">
+          <div class="grid grid-cols-2 gap-2.5 text-xs">
+            <div class="p-3 rounded-xl bg-slate-950/70 border border-slate-800"><span class="text-slate-400 block">UID</span><span class="font-mono text-cyan-300">${escapeHtml(u.id)}</span></div>
+            <div class="p-3 rounded-xl bg-slate-950/70 border border-slate-800"><span class="text-slate-400 block">Abonelik</span><span class="font-bold text-lime-300 uppercase">${escapeHtml(u.subscriptionTier)} (${escapeHtml(u.subscriptionPlan)})</span></div>
+            <div class="p-3 rounded-xl bg-slate-950/70 border border-slate-800"><span class="text-slate-400 block">Şehir / Dil</span><span class="text-white">${escapeHtml(u.city)} • ${escapeHtml((u.lang||'tr').toUpperCase())}</span></div>
+            <div class="p-3 rounded-xl bg-slate-950/70 border border-slate-800"><span class="text-slate-400 block">Toplam Mesafe</span><span class="text-white font-bold">${Number(u.totalKm||0).toLocaleString('tr-TR')} km</span></div>
+          </div>
+          <div>
+            <div class="text-xs font-bold text-slate-300 mb-1.5">Sanal Garaj (${userBikes.length} Bisiklet)</div>
+            <div class="space-y-1.5">${userBikes.map(b => `<div class="p-2.5 rounded-xl bg-slate-950/60 border border-slate-800 text-xs flex justify-between"><span class="text-white font-medium">${escapeHtml(b.name)} (${escapeHtml(b.category)})</span><span class="text-slate-400">Zincir: ${b.chainKm} km</span></div>`).join('') || '<div class="text-xs text-slate-500">Kayıtlı bisiklet yok.</div>'}</div>
+          </div>
+          <div>
+            <div class="text-xs font-bold text-slate-300 mb-1.5">Son Sürüşler (${userRides.length})</div>
+            <div class="space-y-1.5">${userRides.map(r => `<div class="p-2.5 rounded-xl bg-slate-950/60 border border-slate-800 text-xs flex justify-between"><span class="text-white">${escapeHtml(r.title)}</span><span class="text-cyan-300 font-semibold">${r.distanceKm} km • ${r.avgSpeedKmh} km/s</span></div>`).join('') || '<div class="text-xs text-slate-500">Sürüş kaydı yok.</div>'}</div>
+          </div>
+        </div>
+      `, [
+        { label: 'Bireysel Bildirim Gönder', className: 'px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-cyan-300', onClick: () => {
+          closeModal();
+          switchView('notifications');
+          const sel = document.getElementById('notifTarget');
+          const val = `user_${u.id}`;
+          if (![...sel.options].some(o => o.value === val)) {
+            const opt = document.createElement('option');
+            opt.value = val;
+            opt.textContent = `${val} (${u.displayName})`;
+            sel.appendChild(opt);
+          }
+          sel.value = val;
+          updateNotifReach();
+        }},
+        { label: 'Düzenle', className: 'px-4 py-2 rounded-xl bg-cyan-400 text-slate-950 text-xs font-bold', onClick: () => { closeModal(); openUserEditor(u); } }
+      ]);
+    }
+
+    function openUserEditor(user = null) {
+      const isNew = !user;
+      const u = user || { id: 'u_' + Date.now().toString().slice(-4), displayName: '', email: '', city: 'İstanbul / TR', lang: 'tr', subscriptionTier: 'free', subscriptionPlan: 'none', subscriptionSource: 'google_play', subscriptionExpiresAt: '2027-12-31', totalKm: 0, appVersion: 61, isBlocked: false, isOnline: false, lastActive: 'Şimdi' };
+      openModal(isNew ? 'Yeni Kullanıcı Ekle' : `Kullanıcı Düzenle: ${u.displayName}`, `
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Ad Soyad</label>
+            <input id="edUserName" value="${escapeHtml(u.displayName)}" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">E-posta</label>
+            <input id="edUserEmail" value="${escapeHtml(u.email)}" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Abonelik Seviyesi</label>
+            <select id="edUserTier" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white">
+              <option value="free" ${u.subscriptionTier !== 'pro' ? 'selected' : ''}>Free</option>
+              <option value="pro" ${u.subscriptionTier === 'pro' ? 'selected' : ''}>Pro</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Plan</label>
+            <select id="edUserPlan" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white">
+              <option value="none" ${u.subscriptionPlan === 'none' ? 'selected' : ''}>Yok</option>
+              <option value="monthly" ${u.subscriptionPlan === 'monthly' ? 'selected' : ''}>Aylık</option>
+              <option value="annual" ${u.subscriptionPlan === 'annual' ? 'selected' : ''}>Yıllık</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Dil</label>
+            <select id="edUserLang" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white">
+              ${['tr','en','de','fr','es','it','nl','pl','ja'].map(l => `<option value="${l}" ${u.lang === l ? 'selected' : ''}>${l.toUpperCase()}</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Toplam Km</label>
+            <input id="edUserKm" type="number" value="${Number(u.totalKm || 0)}" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs text-slate-400 mb-1">Şehir / Bölge</label>
+            <input id="edUserCity" value="${escapeHtml(u.city || '')}" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" />
+          </div>
+        </div>
+      `, [
+        { label: 'Vazgeç', className: 'px-4 py-2 rounded-xl bg-slate-800 text-xs font-semibold text-slate-200', onClick: closeModal },
+        { label: 'Kaydet', className: 'px-4 py-2 rounded-xl bg-cyan-400 text-slate-950 text-xs font-bold', onClick: () => {
+          const updated = {
+            ...u,
+            displayName: document.getElementById('edUserName').value.trim() || 'İsimsiz Kullanıcı',
+            email: document.getElementById('edUserEmail').value.trim(),
+            subscriptionTier: document.getElementById('edUserTier').value,
+            subscriptionPlan: document.getElementById('edUserPlan').value,
+            lang: document.getElementById('edUserLang').value,
+            totalKm: Number(document.getElementById('edUserKm').value) || 0,
+            city: document.getElementById('edUserCity').value.trim()
+          };
+          if (isNew) state.users.unshift(updated);
+          else state.users = state.users.map(item => item.id === u.id ? updated : item);
+          liveWrite('users', updated.id, updated);
+          addAudit(isNew ? 'USER_CREATE' : 'USER_UPDATE', updated.id, `${updated.displayName} (${updated.subscriptionTier})`);
+          persistState();
+          closeModal();
+          renderAll();
+          showToast(isNew ? 'Yeni kullanıcı eklendi.' : 'Kullanıcı güncellendi.', 'success');
+        }}
+      ]);
+    }
+
+    // -------------------------------------------------------------------------
+    // RIDES, GARAGE, WEAR RIDES & PAIRING CODES
+    // -------------------------------------------------------------------------
+    function renderRidesModule() {
+      const q = (document.getElementById('rideSearch')?.value || '').toLowerCase().trim();
+      const src = document.getElementById('rideSourceFilter')?.value || 'all';
+
+      const rides = state.rides.filter(r => {
+        const matchQ = !q || `${r.title} ${r.userName} ${r.id}`.toLowerCase().includes(q);
+        const matchSrc = src === 'all' || r.source === src;
+        return matchQ && matchSrc;
+      });
+
+      document.getElementById('ridesTableBody').innerHTML = rides.map(r => `
+        <tr class="hover:bg-white/[0.03]">
+          <td class="px-4 py-3">
+            <div class="font-semibold text-white text-sm">${escapeHtml(r.title)}</div>
+            <div class="text-[11px] text-slate-400 font-mono">${escapeHtml(r.id)} • ${escapeHtml(r.date || '')}</div>
+          </td>
+          <td class="px-4 py-3 text-xs text-slate-300">${escapeHtml(r.userName)}</td>
+          <td class="px-4 py-3 text-xs text-white font-semibold">${Number(r.distanceKm).toFixed(1)} km <span class="text-slate-400 font-normal">• ${Number(r.avgSpeedKmh).toFixed(1)} km/s</span></td>
+          <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-lg bg-slate-800 text-cyan-300 text-[11px] font-mono">${escapeHtml(r.source)}</span></td>
+          <td class="px-4 py-3 text-xs text-slate-300">${escapeHtml(r.visibility)}</td>
+          <td class="px-4 py-3 text-right whitespace-nowrap">
+            <button data-act="edit-ride" data-id="${escapeHtml(r.id)}" class="p-1.5 rounded-lg hover:bg-cyan-500/20 text-cyan-300"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+            <button data-act="delete-ride" data-id="${escapeHtml(r.id)}" class="p-1.5 rounded-lg hover:bg-rose-500/20 text-rose-400"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+          </td>
+        </tr>
+      `).join('') || `<tr><td colspan="6" class="px-4 py-8 text-center text-slate-400 text-xs">Sürüş kaydı bulunamadı.</td></tr>`;
+
+      document.getElementById('bikesTableBody').innerHTML = state.bikes.map(b => `
+        <tr class="hover:bg-white/[0.03]">
+          <td class="px-4 py-3 font-semibold text-white text-sm">${escapeHtml(b.name)}</td>
+          <td class="px-4 py-3 text-xs text-slate-300">${escapeHtml(b.ownerName)}</td>
+          <td class="px-4 py-3 text-xs"><span class="px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300">${escapeHtml(b.category)}</span></td>
+          <td class="px-4 py-3 text-xs text-slate-300">Zincir: <b class="text-white">${b.chainKm}</b> • Lastik: <b class="text-white">${b.tireKm}</b> • Fren: <b class="text-white">${b.brakeKm}</b></td>
+          <td class="px-4 py-3 text-right whitespace-nowrap">
+            <button data-act="reset-bike" data-id="${escapeHtml(b.id)}" class="px-2.5 py-1 rounded-lg bg-lime-400/15 hover:bg-lime-400/25 text-lime-300 text-xs font-semibold mr-1">Bakım Sıfırla</button>
+            <button data-act="delete-bike" data-id="${escapeHtml(b.id)}" class="p-1.5 rounded-lg hover:bg-rose-500/20 text-rose-400 align-middle"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+          </td>
+        </tr>
+      `).join('');
+
+      document.getElementById('wearRidesTableBody').innerHTML = state.wear_rides.map(w => `
+        <tr class="hover:bg-white/[0.03]">
+          <td class="px-4 py-3 font-mono text-xs text-cyan-300">${escapeHtml(w.id)}</td>
+          <td class="px-4 py-3 text-xs text-white">${escapeHtml(w.userName)}</td>
+          <td class="px-4 py-3 text-xs text-slate-300">${escapeHtml(w.platform)}</td>
+          <td class="px-4 py-3 text-xs text-white font-semibold">${Number(w.distanceKm).toFixed(1)} km</td>
+          <td class="px-4 py-3">${w.syncedToPhone ? '<span class="text-emerald-400 text-xs font-semibold">✓ true</span>' : '<span class="text-amber-300 text-xs font-semibold">⏳ false</span>'}</td>
+          <td class="px-4 py-3 text-right">
+            <button data-act="toggle-wear-sync" data-id="${escapeHtml(w.id)}" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-cyan-300 font-semibold">${w.syncedToPhone ? 'Beklet' : 'Senkron İşaretle'}</button>
+          </td>
+        </tr>
+      `).join('');
+
+      document.getElementById('pairingCodesBody').innerHTML = (state.wearPairingCodes || []).map(c => `
+        <tr class="hover:bg-white/[0.03]">
+          <td class="px-4 py-3 font-mono text-sm font-bold text-cyan-300">${escapeHtml(c.id)}</td>
+          <td class="px-4 py-3 text-xs text-white">${escapeHtml(c.userName)}</td>
+          <td class="px-4 py-3 text-xs text-slate-300">${escapeHtml(c.device)}</td>
+          <td class="px-4 py-3 text-xs">${c.status === 'active' ? '<span class="text-emerald-400 font-semibold">Aktif</span>' : c.status === 'claimed' ? '<span class="text-cyan-300">Eşleşti</span>' : '<span class="text-rose-400">Süresi Doldu</span>'}</td>
+          <td class="px-4 py-3 text-right">
+            <button data-act="delete-pairing" data-id="${escapeHtml(c.id)}" class="p-1.5 rounded-lg hover:bg-rose-500/20 text-rose-400"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+          </td>
+        </tr>
+      `).join('') || `<tr><td colspan="5" class="px-4 py-6 text-center text-xs text-slate-500">Eşleştirme kodu yok.</td></tr>`;
+      refreshIcons();
+    }
+
+    function openRideEditor(ride = null) {
+      const isNew = !ride;
+      const r = ride || { id: 'r_' + Date.now().toString().slice(-4), title: '', userId: state.users[0]?.id || 'u_01', userName: state.users[0]?.displayName || 'Mustafa Gökhan K.', distanceKm: 25, avgSpeedKmh: 24, source: 'android', visibility: 'public', date: '2026-12-31' };
+      openModal(isNew ? 'Yeni Sürüş Ekle' : 'Sürüş Kaydını Düzenle', `
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="sm:col-span-2">
+            <label class="block text-xs text-slate-400 mb-1">Sürüş Başlığı</label>
+            <input id="edRideTitle" value="${escapeHtml(r.title)}" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Mesafe (km)</label>
+            <input id="edRideKm" type="number" step="0.1" value="${r.distanceKm}" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Ort. Hız (km/s)</label>
+            <input id="edRideSpeed" type="number" step="0.1" value="${r.avgSpeedKmh}" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Kaynak</label>
+            <select id="edRideSource" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white">
+              ${['android','ios','wear_os','apple_watch'].map(s => `<option value="${s}" ${r.source === s ? 'selected' : ''}>${s}</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Görünürlük</label>
+            <select id="edRideVis" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white">
+              ${['public','friends','private'].map(v => `<option value="${v}" ${r.visibility === v ? 'selected' : ''}>${v}</option>`).join('')}
+            </select>
+          </div>
+        </div>
+      `, [
+        { label: 'Vazgeç', className: 'px-4 py-2 rounded-xl bg-slate-800 text-xs font-semibold text-slate-200', onClick: closeModal },
+        { label: 'Kaydet', className: 'px-4 py-2 rounded-xl bg-cyan-400 text-slate-950 text-xs font-bold', onClick: () => {
+          const updated = {
+            ...r,
+            title: document.getElementById('edRideTitle').value.trim() || 'Sürüş',
+            distanceKm: Number(document.getElementById('edRideKm').value) || 0,
+            avgSpeedKmh: Number(document.getElementById('edRideSpeed').value) || 0,
+            source: document.getElementById('edRideSource').value,
+            visibility: document.getElementById('edRideVis').value
+          };
+          if (isNew) state.rides.unshift(updated);
+          else state.rides = state.rides.map(item => item.id === r.id ? updated : item);
+          liveWrite('rides', updated.id, updated);
+          addAudit(isNew ? 'RIDE_CREATE' : 'RIDE_UPDATE', updated.id, updated.title);
+          persistState();
+          closeModal();
+          renderAll();
+          showToast(isNew ? 'Sürüş eklendi.' : 'Sürüş güncellendi.', 'success');
+        }}
+      ]);
+    }
+
+    // -------------------------------------------------------------------------
+    // WORLD, GROUP RIDES & VOICE ROOMS
+    // -------------------------------------------------------------------------
+    function renderWorldModule() {
+      const ws = state.world_stats[0] || { dailyKm: 0, weeklyKm: 0, monthlyKm: 0 };
+      document.getElementById('worldStatsCards').innerHTML = [
+        { label: 'Bugün (`daily_YYYY-MM-DD`)', val: `${Number(ws.dailyKm || 0).toLocaleString('tr-TR')} km`, color: 'text-cyan-400' },
+        { label: 'Bu Hafta (`weekly_YYYY-Www`)', val: `${Number(ws.weeklyKm || 0).toLocaleString('tr-TR')} km`, color: 'text-lime-300' },
+        { label: 'Bu Ay (`monthly_YYYY-MM`)', val: `${Number(ws.monthlyKm || 0).toLocaleString('tr-TR')} km`, color: 'text-emerald-400' }
+      ].map(s => `
+        <div class="glass rounded-2xl p-4">
+          <div class="text-xs text-slate-400">${s.label}</div>
+          <div class="text-2xl font-extrabold mt-1 ${s.color}">${s.val}</div>
+        </div>
+      `).join('');
+
+      document.getElementById('groupRidesList').innerHTML = state.groupRides.map(g => `
+        <div class="p-3 rounded-xl bg-slate-950/60 border border-slate-800 flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <div class="text-sm font-semibold text-white truncate">${escapeHtml(g.title)} <span class="text-xs font-mono text-cyan-400">${escapeHtml(g.id)}</span></div>
+            <div class="text-xs text-slate-400">Lider: ${escapeHtml(g.leaderName)} • ${g.onlineCount}/${g.totalCount} çevrimiçi • ${escapeHtml(g.surface)}</div>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button data-act="inspect-group" data-id="${escapeHtml(g.id)}" class="p-2 rounded-lg hover:bg-cyan-500/20 text-cyan-300" title="Üyeleri Gör"><i data-lucide="users" class="w-4 h-4"></i></button>
+            <button data-act="delete-group" data-id="${escapeHtml(g.id)}" class="p-2 rounded-lg hover:bg-rose-500/20 text-rose-400" title="Grubu Sil"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+          </div>
+        </div>
+      `).join('') || '<div class="text-xs text-slate-500">Aktif grup sürüşü yok.</div>';
+
+      document.getElementById('voiceRoomsList').innerHTML = state.voiceRooms.map(v => `
+        <div class="p-3 rounded-xl bg-slate-950/60 border border-slate-800 flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <div class="text-sm font-semibold text-white truncate">${escapeHtml(v.title)}</div>
+            <div class="text-xs text-slate-400">${v.activeSpeakers} aktif konuşmacı • ${v.clipCount} klip</div>
+          </div>
+          <button data-act="delete-voice" data-id="${escapeHtml(v.id)}" class="p-2 rounded-lg hover:bg-rose-500/20 text-rose-400 shrink-0" title="Odayı Kapat"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+        </div>
+      `).join('') || '<div class="text-xs text-slate-500">Açık telsiz odası yok.</div>';
+
+      document.getElementById('worldPinsBody').innerHTML = state.world_active_riders.map(p => `
+        <tr class="hover:bg-white/[0.03]">
+          <td class="px-3 py-2.5 text-white font-medium">${escapeHtml(p.regionLabel)}</td>
+          <td class="px-3 py-2.5 text-slate-300">${escapeHtml(p.bikeType)}</td>
+          <td class="px-3 py-2.5 text-slate-300">${p.speedKmh} km/s • ${p.distanceKm} km</td>
+          <td class="px-3 py-2.5">${p.isLive && p.ageMin <= 15 ? '<span class="text-emerald-400 font-semibold">● Canlı</span>' : `<span class="text-amber-300">Eski (${p.ageMin} dk)</span>`}</td>
+          <td class="px-3 py-2.5 text-right">
+            <button data-act="delete-pin" data-id="${escapeHtml(p.id)}" class="p-1 rounded hover:bg-rose-500/20 text-rose-400"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+          </td>
+        </tr>
+      `).join('');
+      refreshIcons();
+    }
+
+    // -------------------------------------------------------------------------
+    // CHALLENGES MODULE
+    // -------------------------------------------------------------------------
+    function renderChallengesModule() {
+      document.getElementById('challengesGrid').innerHTML = (state.challenges || []).map(ch => {
+        const pct = ch.participants ? Math.min(100, Math.round((ch.completed / ch.participants) * 100)) : 0;
+        return `
+          <div class="glass rounded-2xl p-5 flex flex-col justify-between gap-4">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${ch.active ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-400/25' : 'bg-slate-800 text-slate-400'}">${ch.active ? 'Aktif' : 'Pasif'}</span>
+                <span class="text-[11px] font-mono text-slate-400">Bitiş: ${escapeHtml(ch.endsAt)}</span>
+              </div>
+              <h4 class="text-sm font-bold text-white">${escapeHtml(ch.title)}</h4>
+              <p class="text-xs text-slate-400 mt-1">Hedef: <span class="text-cyan-300 font-semibold">${ch.targetValue} ${escapeHtml(ch.metric)}</span></p>
+            </div>
+            <div class="space-y-1.5">
+              <div class="flex justify-between text-xs text-slate-300">
+                <span>${ch.completed} / ${ch.participants} tamamladı</span>
+                <span class="font-bold text-lime-300">%${pct}</span>
+              </div>
+              <div class="h-2 rounded-full bg-slate-900 overflow-hidden">
+                <div class="h-full bg-gradient-to-r from-cyan-400 to-lime-300 rounded-full" style="width:${pct}%"></div>
+              </div>
+            </div>
+            <div class="flex justify-end gap-2 pt-2 border-t border-slate-800">
+              <button data-act="toggle-challenge" data-id="${escapeHtml(ch.id)}" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-cyan-300">${ch.active ? 'Durdur' : 'Aktifleştir'}</button>
+              <button data-act="delete-challenge" data-id="${escapeHtml(ch.id)}" class="p-1.5 rounded-lg hover:bg-rose-500/20 text-rose-400"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+            </div>
+          </div>
+        `;
+      }).join('') || '<div class="text-xs text-slate-500">Henüz meydan okuma eklenmedi.</div>';
+      refreshIcons();
+    }
+
+    // -------------------------------------------------------------------------
+    // MODERATION & SUPPORT TICKETS
+    // -------------------------------------------------------------------------
+    function renderModerationModule() {
+      const f = document.getElementById('ticketStatusFilter')?.value || 'all';
+      const list = (state.support_tickets || []).filter(t => f === 'all' || t.status === f);
+      document.getElementById('ticketsList').innerHTML = list.map(t => {
+        const badge = t.status === 'open'
+          ? 'bg-rose-500/15 text-rose-300 border-rose-400/25'
+          : t.status === 'investigating'
+            ? 'bg-amber-500/15 text-amber-300 border-amber-400/25'
+            : 'bg-emerald-500/15 text-emerald-300 border-emerald-400/25';
+        return `
+          <div class="glass rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="space-y-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase border ${badge}">${escapeHtml(t.status)}</span>
+                <span class="px-2 py-0.5 rounded-md bg-slate-800 text-cyan-300 text-[10px] font-mono uppercase">${escapeHtml(t.type)}</span>
+                <span class="text-xs text-slate-400">${escapeHtml(t.userName)} • ${escapeHtml(t.createdAt)}</span>
+              </div>
+              <div class="text-sm font-bold text-white">${escapeHtml(t.subject)}</div>
+              <div class="text-xs text-slate-300">${escapeHtml(t.detail)}</div>
+              ${t.adminNote ? `<div class="text-xs text-emerald-300 pt-1">Not: ${escapeHtml(t.adminNote)}</div>` : ''}
+            </div>
+            <div class="flex flex-wrap gap-1.5 shrink-0">
+              ${t.status !== 'resolved' ? `<button data-act="resolve-ticket" data-id="${escapeHtml(t.id)}" class="px-3 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/30 text-emerald-300 text-xs font-semibold">Çözüldü İşaretle</button>` : ''}
+              <button data-act="delete-ticket" data-id="${escapeHtml(t.id)}" class="p-2 rounded-xl hover:bg-rose-500/20 text-rose-400"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+            </div>
+          </div>
+        `;
+      }).join('') || '<div class="glass rounded-2xl p-8 text-center text-xs text-slate-500">Bu filtrede kayıt bulunmuyor.</div>';
+      refreshIcons();
+    }
+
+    // -------------------------------------------------------------------------
+    // NOTIFICATIONS
+    // -------------------------------------------------------------------------
+    function updateNotifReach() {
+      const target = document.getElementById('notifTarget')?.value || 'all_users';
+      let count = state.users.filter(u => !u.isBlocked).length;
+      if (target.startsWith('lang_')) {
+        const lang = target.replace('lang_', '');
+        count = state.users.filter(u => !u.isBlocked && u.lang === lang).length;
+      } else if (target.startsWith('user_')) {
+        count = 1;
+      }
+      const badge = document.getElementById('notifReachBadge');
+      if (badge) badge.textContent = `~${count} kişi`;
+    }
+
+    function renderNotifications() {
+      updateNotifReach();
+      document.getElementById('notifHistoryList').innerHTML = state.admin_notifications.map(n => `
+        <div class="p-3.5 rounded-xl bg-slate-950/60 border border-slate-800 flex items-start justify-between gap-3">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 mb-1">
+              <span class="px-2 py-0.5 rounded-md bg-cyan-500/15 text-cyan-300 text-[10px] font-mono">${escapeHtml(n.target)}</span>
+              <span class="text-[11px] text-slate-500">${escapeHtml(n.sentAt)}</span>
+            </div>
+            <div class="text-sm font-bold text-white">${escapeHtml(n.title)}</div>
+            <div class="text-xs text-slate-300 mt-0.5">${escapeHtml(n.body)}</div>
+          </div>
+          <button data-act="delete-notif" data-id="${escapeHtml(n.id)}" class="p-1.5 rounded-lg hover:bg-rose-500/20 text-rose-400 shrink-0"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+        </div>
+      `).join('') || '<div class="text-xs text-slate-500">Henüz bildirim gönderilmedi.</div>';
+      refreshIcons();
+    }
+
+    // -------------------------------------------------------------------------
+    // CONFIG & FEATURE FLAGS
+    // -------------------------------------------------------------------------
+    function renderConfig() {
+      const globalCfg = state.app_config.find(x => x.id === 'global') || { id: 'global', activeUiVersion: 'v2', maintenanceMode: false, announcementBanner: '', featureFlags: {} };
+      const verCfg = state.app_config.find(x => x.id === 'version') || { id: 'version', latestVersionCode: 61, minRequiredVersionCode: 58, updateMessage: '' };
+
+      document.querySelectorAll('.ui-version-btn').forEach(btn => {
+        const isSelected = btn.dataset.uiversion === globalCfg.activeUiVersion;
+        btn.classList.toggle('border-cyan-400', isSelected);
+        btn.classList.toggle('bg-cyan-500/15', isSelected);
+        btn.classList.toggle('border-slate-700', !isSelected);
+        btn.classList.toggle('bg-slate-950/60', !isSelected);
+      });
+
+      const maintBtn = document.getElementById('toggleMaintenanceBtn');
+      const knob = maintBtn.querySelector('span');
+      if (globalCfg.maintenanceMode) {
+        maintBtn.classList.remove('bg-slate-700'); maintBtn.classList.add('bg-amber-500');
+        knob.style.transform = 'translateX(24px)';
+      } else {
+        maintBtn.classList.add('bg-slate-700'); maintBtn.classList.remove('bg-amber-500');
+        knob.style.transform = 'translateX(0px)';
+      }
+
+      document.getElementById('cfgBannerInput').value = globalCfg.announcementBanner || '';
+      document.getElementById('cfgLatestVersion').value = verCfg.latestVersionCode ?? 61;
+      document.getElementById('cfgMinVersion').value = verCfg.minRequiredVersionCode ?? 58;
+      document.getElementById('cfgUpdateNote').value = verCfg.updateMessage || '';
+
+      let plansDoc = state.app_config.find(x => x.id === 'plans');
+      if (!plansDoc || !Array.isArray(plansDoc.features)) {
+        plansDoc = buildSeedState().app_config.find(x => x.id === 'plans');
+        state.app_config.push(plansDoc);
+      }
+      const feats = plansDoc.features;
+      const freeCnt = feats.filter(f => f.enabled && f.plan === 'free').length;
+      const proCnt = feats.filter(f => f.enabled && f.plan === 'pro').length;
+      const offCnt = feats.filter(f => !f.enabled).length;
+      const sumEl = document.getElementById('planMatrixSummary');
+      if (sumEl) sumEl.textContent = `${freeCnt} Free • ${proCnt} Pro • ${offCnt} Kapalı`;
+
+      document.getElementById('featureFlagsGrid').innerHTML = feats.map(f => {
+        const on = !!f.enabled;
+        const isPro = f.plan === 'pro';
+        return `
+          <div class="p-4 rounded-2xl bg-slate-950/70 border ${on ? (isPro ? 'border-lime-400/25' : 'border-cyan-400/25') : 'border-slate-800 opacity-65'} flex flex-col gap-3 transition">
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-bold text-white truncate">${escapeHtml(f.name)}</span>
+                  <span class="text-[10px] font-mono text-slate-500">${escapeHtml(f.key)}</span>
+                </div>
+                <div class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(f.desc || '')}</div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button data-act="toggle-flag" data-id="${escapeHtml(f.key)}" type="button" title="Modülü Aç/Kapat" class="w-10 h-5 rounded-full p-0.5 transition flex items-center ${on ? 'bg-cyan-400' : 'bg-slate-700'}">
+                  <span class="w-4 h-4 rounded-full bg-slate-950 transition-transform" style="transform:translateX(${on ? '20px' : '0px'})"></span>
+                </button>
+                <button data-act="delete-feature-plan" data-id="${escapeHtml(f.key)}" type="button" title="Özelliği Kaldır" class="p-1 rounded-lg hover:bg-rose-500/20 text-slate-500 hover:text-rose-400 transition">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/80">
+              <div class="inline-flex rounded-xl bg-slate-900 p-0.5 border border-slate-800">
+                <button data-act="set-feature-plan" data-id="${escapeHtml(f.key)}" data-plan="free" type="button" class="px-3 py-1 rounded-lg text-[11px] font-bold transition ${!isPro ? 'bg-cyan-400 text-slate-950' : 'text-slate-400 hover:text-white'}">FREE</button>
+                <button data-act="set-feature-plan" data-id="${escapeHtml(f.key)}" data-plan="pro" type="button" class="px-3 py-1 rounded-lg text-[11px] font-bold transition ${isPro ? 'bg-lime-300 text-slate-950' : 'text-slate-400 hover:text-white'}">PRO</button>
+              </div>
+              <input data-feature-limit="${escapeHtml(f.key)}" value="${escapeHtml(f.freeLimit || '')}" placeholder="Free limit / not..." class="flex-1 min-w-[130px] px-2.5 py-1 rounded-lg bg-slate-900/90 border border-slate-800 text-[11px] text-slate-200 focus:outline-none focus:border-cyan-400" />
+            </div>
+          </div>
+        `;
+      }).join('');
+      refreshIcons();
+    }
+
+    // -------------------------------------------------------------------------
+    // RAW FIRESTORE EXPLORER
+    // -------------------------------------------------------------------------
+    function renderExplorer() {
+      const col = document.getElementById('explorerCollection').value;
+      const q = (document.getElementById('explorerDocFilter')?.value || '').toLowerCase().trim();
+      const docs = (state[col] || []).filter(d => !q || String(d.id).toLowerCase().includes(q));
+      const listEl = document.getElementById('explorerDocList');
+      listEl.innerHTML = docs.map(d => {
+        const isSel = selectedExplorerDocId === d.id;
+        return `
+          <button data-act="select-doc" data-id="${escapeHtml(d.id)}" class="w-full text-left px-3 py-2 rounded-xl text-xs font-mono transition ${isSel ? 'bg-cyan-500/20 border border-cyan-400/40 text-cyan-200' : 'hover:bg-white/5 text-slate-300 border border-transparent'}">
+            ${escapeHtml(d.id)}
+          </button>
+        `;
+      }).join('') || '<div class="text-xs text-slate-500 p-3">Doküman bulunamadı.</div>';
+
+      const sel = docs.find(d => d.id === selectedExplorerDocId) || docs[0];
+      if (sel) {
+        selectedExplorerDocId = sel.id;
+        document.getElementById('explorerSelectedPath').textContent = `${col}/${sel.id}`;
+        document.getElementById('explorerJsonEditor').value = JSON.stringify(sel, null, 2);
+      } else {
+        document.getElementById('explorerSelectedPath').textContent = 'Doküman seçilmedi';
+        document.getElementById('explorerJsonEditor').value = '{}';
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // AUDIT & HEALTH
+    // -------------------------------------------------------------------------
+    function renderAuditModule() {
+      const latestV = state.app_config.find(x => x.id === 'version')?.latestVersionCode || 61;
+      const onLatest = state.users.filter(u => Number(u.appVersion) >= latestV).length;
+      const adoption = state.users.length ? Math.round((onLatest / state.users.length) * 100) : 0;
+      const totalDocs = Object.keys(state).reduce((acc, k) => acc + (Array.isArray(state[k]) ? state[k].length : 0), 0);
+
+      document.getElementById('healthCardsGrid').innerHTML = `
+        <div class="glass rounded-2xl p-4">
+          <div class="text-xs text-slate-400">v${latestV} Sürüm Benimsenme</div>
+          <div class="text-2xl font-extrabold text-lime-300 mt-1">%${adoption}</div>
+          <div class="h-1.5 rounded-full bg-slate-900 mt-2"><div class="h-full bg-lime-300 rounded-full" style="width:${adoption}%"></div></div>
+        </div>
+        <div class="glass rounded-2xl p-4">
+          <div class="text-xs text-slate-400">İndeksli Doküman (Önbellek)</div>
+          <div class="text-2xl font-extrabold text-cyan-400 mt-1">${totalDocs}</div>
+          <div class="text-[11px] text-slate-400 mt-1">Named DB: europe-west2</div>
+        </div>
+        <div class="glass rounded-2xl p-4">
+          <div class="text-xs text-slate-400">Denetim Kaydı Sayısı</div>
+          <div class="text-2xl font-extrabold text-white mt-1">${(state.audit_logs || []).length}</div>
+          <div class="text-[11px] text-emerald-400 mt-1">Otomatik kayıt aktif</div>
+        </div>
+      `;
+
+      document.getElementById('auditLogList').innerHTML = (state.audit_logs || []).map(l => `
+        <div class="p-3 rounded-xl bg-slate-950/60 border border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-2.5">
+            <span class="px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 font-mono text-[10px]">${escapeHtml(l.action)}</span>
+            <span class="font-semibold text-white">${escapeHtml(l.target)}</span>
+            <span class="text-slate-400">— ${escapeHtml(l.detail)}</span>
+          </div>
+          <div class="text-[11px] text-slate-500 font-mono">${escapeHtml(l.time)}</div>
+        </div>
+      `).join('') || '<div class="text-xs text-slate-500">Denetim kaydı boş.</div>';
+    }
+
+    // -------------------------------------------------------------------------
+    // DEPLOY CHECKLIST
+    // -------------------------------------------------------------------------
+    const DEPLOY_STEPS = [
+      'GitHub\'da yeni bir repo oluşturun (örn. mgksoft-sudo/pedaltra-erp).',
+      'Yukarıdaki butonla indirdiğiniz index.html dosyasını repo köküne yükleyin.',
+      'Repo Settings → Pages → main branch seçip GitHub Pages\'i aktif edin.',
+      'Firebase Console → Authentication → Authorized domains listesine GitHub Pages URL\'nizi ekleyin.',
+      'Aşağıdaki isSuperAdmin() kuralını firestore.rules içine ekleyip deploy edin.'
+    ];
+
+    function renderDeployChecklist() {
+      const done = state.deployChecklistDone || [false, false, false, false, false];
+      document.getElementById('deployChecklist').innerHTML = DEPLOY_STEPS.map((step, idx) => `
+        <label class="flex items-start gap-2.5 p-2.5 rounded-xl bg-slate-950/50 border border-slate-800 cursor-pointer hover:border-cyan-500/30 transition">
+          <input type="checkbox" data-deploy-step="${idx}" ${done[idx] ? 'checked' : ''} class="mt-0.5 rounded border-slate-600 bg-slate-900 accent-cyan-400" />
+          <span class="text-xs ${done[idx] ? 'line-through text-slate-500' : 'text-slate-200'}">${idx + 1}. ${escapeHtml(step)}</span>
+        </label>
+      `).join('');
+    }
+
+    // =========================================================================
+    // 8. COMMAND PALETTE (Ctrl+K)
+    // =========================================================================
+    function openCmdPalette() {
+      const overlay = document.getElementById('cmdPaletteOverlay');
+      overlay.classList.remove('hidden');
+      overlay.classList.add('flex');
+      const input = document.getElementById('cmdPaletteInput');
+      input.value = '';
+      renderCmdResults('');
+      setTimeout(() => input.focus(), 30);
+    }
+
+    function closeCmdPalette() {
+      const overlay = document.getElementById('cmdPaletteOverlay');
+      overlay.classList.add('hidden');
+      overlay.classList.remove('flex');
+    }
+
+    function renderCmdResults(q) {
+      const query = q.toLowerCase().trim();
+      const items = [];
+      Object.entries(VIEW_META).forEach(([k, [title]]) => {
+        if (!query || title.toLowerCase().includes(query) || k.includes(query)) {
+          items.push({ label: title, sub: 'Sayfaya Git', type: 'view', id: k });
+        }
+      });
+      state.users.forEach(u => {
+        if (!query || `${u.displayName} ${u.email} ${u.id}`.toLowerCase().includes(query)) {
+          items.push({ label: u.displayName, sub: `Kullanıcı • ${u.email}`, type: 'user', id: u.id });
+        }
+      });
+      state.rides.forEach(r => {
+        if (query && `${r.title} ${r.userName}`.toLowerCase().includes(query)) {
+          items.push({ label: r.title, sub: `Sürüş • ${r.distanceKm} km`, type: 'ride', id: r.id });
+        }
+      });
+
+      document.getElementById('cmdPaletteResults').innerHTML = items.slice(0, 10).map(it => `
+        <button data-cmd-type="${it.type}" data-cmd-id="${escapeHtml(it.id)}" class="w-full text-left px-3 py-2.5 rounded-xl hover:bg-cyan-500/15 flex items-center justify-between transition">
+          <span class="text-xs font-semibold text-white">${escapeHtml(it.label)}</span>
+          <span class="text-[11px] text-slate-400">${escapeHtml(it.sub)}</span>
+        </button>
+      `).join('') || '<div class="p-4 text-center text-xs text-slate-500">Sonuç bulunamadı.</div>';
+    }
+
+    // =========================================================================
+    // 9. EVENT DELEGATION & BAŞLANGIÇ
+    // =========================================================================
+    function bindEvents() {
+      // Login tabs
+      document.getElementById('loginTabDemo').addEventListener('click', () => {
+        document.getElementById('demoLoginPane').classList.remove('hidden');
+        document.getElementById('liveLoginPane').classList.add('hidden');
+        document.getElementById('loginTabDemo').className = 'flex-1 py-2 text-xs font-semibold rounded-lg bg-cyan-400 text-slate-950 transition';
+        document.getElementById('loginTabLive').className = 'flex-1 py-2 text-xs font-semibold rounded-lg text-slate-400 hover:text-white transition';
+      });
+      document.getElementById('loginTabLive').addEventListener('click', () => {
+        document.getElementById('demoLoginPane').classList.add('hidden');
+        document.getElementById('liveLoginPane').classList.remove('hidden');
+        document.getElementById('loginTabLive').className = 'flex-1 py-2 text-xs font-semibold rounded-lg bg-cyan-400 text-slate-950 transition';
+        document.getElementById('loginTabDemo').className = 'flex-1 py-2 text-xs font-semibold rounded-lg text-slate-400 hover:text-white transition';
+      });
+
+      document.getElementById('enterDemoBtn').addEventListener('click', () => enterErp(false, ADMIN_EMAIL));
+      document.getElementById('openConfigFromGateBtn').addEventListener('click', openFirebaseConfigModal);
+      document.getElementById('openConfigBtn').addEventListener('click', openFirebaseConfigModal);
+
+      // Live Email Login
+      document.getElementById('liveEmailLoginBtn').addEventListener('click', async () => {
+        const statusEl = document.getElementById('liveLoginStatus');
+        statusEl.textContent = '';
+        if (!initFirebaseIfConfigured()) { statusEl.textContent = 'Önce Firebase Config bilgilerinizi girin.'; return; }
+        const email = document.getElementById('liveEmail').value.trim();
+        const pass = document.getElementById('livePassword').value;
+        try {
+          const cred = await fbAuth.signInWithEmailAndPassword(email, pass);
+          if (cred.user.email !== ADMIN_EMAIL) { await fbAuth.signOut(); statusEl.textContent = 'Yetkisiz hesap! Sadece yönetici giriş yapabilir.'; return; }
+          enterErp(true, cred.user.email);
+        } catch (e) { statusEl.textContent = e.message || 'Giriş başarısız.'; }
+      });
+
+      // Live Google Login
+      document.getElementById('liveGoogleLoginBtn').addEventListener('click', async () => {
+        const statusEl = document.getElementById('liveLoginStatus');
+        statusEl.textContent = '';
+        if (!initFirebaseIfConfigured()) { statusEl.textContent = 'Önce Firebase Config bilgilerinizi girin.'; return; }
+        try {
+          const provider = new firebase.auth.GoogleAuthProvider();
+          const cred = await fbAuth.signInWithPopup(provider);
+          if (cred.user.email !== ADMIN_EMAIL) { await fbAuth.signOut(); statusEl.textContent = 'Yetkisiz Google hesabı.'; return; }
+          enterErp(true, cred.user.email);
+        } catch (e) { statusEl.textContent = e.message || 'Google girişi başarısız.'; }
+      });
+
+      document.getElementById('logoutBtn').addEventListener('click', async () => {
+        if (isLiveMode && fbAuth) { try { await fbAuth.signOut(); } catch (e) {} }
+        document.getElementById('erpShell').classList.add('hidden');
+        document.getElementById('authGate').classList.remove('hidden');
+      });
+
+      // Navigation
+      document.querySelectorAll('.nav-item').forEach(btn => btn.addEventListener('click', () => switchView(btn.dataset.view)));
+
+      // Mobile sidebar
+      document.getElementById('openSidebarBtn').addEventListener('click', () => {
+        document.getElementById('sidebar').classList.remove('-translate-x-full');
+        document.getElementById('sidebarBackdrop').classList.remove('hidden');
+      });
+      const closeMobile = () => {
+        document.getElementById('sidebar').classList.add('-translate-x-full');
+        document.getElementById('sidebarBackdrop').classList.add('hidden');
+      };
+      document.getElementById('closeSidebarBtn').addEventListener('click', closeMobile);
+      document.getElementById('sidebarBackdrop').addEventListener('click', closeMobile);
+
+      // Command palette & shortcuts
+      document.getElementById('openCmdPaletteBtn').addEventListener('click', openCmdPalette);
+      document.getElementById('closeCmdPaletteBtn').addEventListener('click', closeCmdPalette);
+      document.getElementById('cmdPaletteOverlay').addEventListener('click', (e) => { if (e.target.id === 'cmdPaletteOverlay') closeCmdPalette(); });
+      document.getElementById('cmdPaletteInput').addEventListener('input', (e) => renderCmdResults(e.target.value));
+      document.getElementById('cmdPaletteResults').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-cmd-type]');
+        if (!btn) return;
+        closeCmdPalette();
+        const type = btn.dataset.cmdType;
+        const id = btn.dataset.cmdId;
+        if (type === 'view') switchView(id);
+        else if (type === 'user') { const u = state.users.find(x => x.id === id); if (u) openUserInspector(u); }
+        else if (type === 'ride') { switchView('rides'); const r = state.rides.find(x => x.id === id); if (r) openRideEditor(r); }
+      });
+      document.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openCmdPalette(); }
+        if (e.key === 'Escape') { closeCmdPalette(); closeModal(); }
+      });
+
+      // Alerts bell
+      document.getElementById('alertsBellBtn').addEventListener('click', () => {
+        const alerts = computeAlerts();
+        openModal('Sistem Uyarıları', alerts.length
+          ? `<div class="space-y-2">${alerts.map(a => `<button data-alert-view="${a.view}" class="w-full text-left p-3 rounded-xl bg-slate-950/70 border border-slate-800 hover:border-cyan-400/40 text-xs ${a.color} font-medium flex items-center justify-between"><span>${escapeHtml(a.text)}</span><span class="text-slate-400">Git →</span></button>`).join('')}</div>`
+          : '<p class="text-xs text-emerald-400">Tüm sistemler normal, bekleyen uyarı yok.</p>',
+          [{ label: 'Kapat', onClick: closeModal }]
+        );
+      });
+
+      // Modal close
+      document.getElementById('modalCloseBtn').addEventListener('click', closeModal);
+      document.getElementById('modalOverlay').addEventListener('click', (e) => { if (e.target.id === 'modalOverlay') closeModal(); });
+
+      // Finance price inputs
+      ['priceMonthlyInput', 'priceAnnualInput'].forEach(id => {
+        document.getElementById(id).addEventListener('input', renderFinanceModule);
+      });
+
+      // User filters & bulk actions
+      ['userSearch', 'userTierFilter', 'userStatusFilter'].forEach(id => {
+        document.getElementById(id).addEventListener('input', renderUsers);
+        document.getElementById(id).addEventListener('change', renderUsers);
+      });
+      document.getElementById('addUserBtn').addEventListener('click', () => openUserEditor(null));
+      document.getElementById('selectAllUsersChk').addEventListener('change', (e) => {
+        const checked = e.target.checked;
+        document.querySelectorAll('[data-user-chk]').forEach(chk => {
+          chk.checked = checked;
+          if (checked) selectedUserIds.add(chk.dataset.userChk);
+          else selectedUserIds.delete(chk.dataset.userChk);
+        });
+        renderBulkBar();
+      });
+      document.getElementById('usersTableBody').addEventListener('change', (e) => {
+        const chk = e.target.closest('[data-user-chk]');
+        if (!chk) return;
+        if (chk.checked) selectedUserIds.add(chk.dataset.userChk);
+        else selectedUserIds.delete(chk.dataset.userChk);
+        renderBulkBar();
+      });
+      document.getElementById('bulkClearBtn').addEventListener('click', () => { selectedUserIds.clear(); document.getElementById('selectAllUsersChk').checked = false; renderUsers(); });
+      document.getElementById('bulkMakeProBtn').addEventListener('click', () => {
+        state.users.forEach(u => { if (selectedUserIds.has(u.id)) { u.subscriptionTier = 'pro'; u.subscriptionPlan = 'annual'; liveWrite('users', u.id, { subscriptionTier: 'pro', subscriptionPlan: 'annual' }); } });
+        addAudit('BULK_PRO', `${selectedUserIds.size} kullanıcı`, 'Toplu Pro yapıldı.');
+        selectedUserIds.clear(); persistState(); renderAll(); showToast('Seçili kullanıcılar Pro yapıldı.', 'success');
+      });
+      document.getElementById('bulkBlockBtn').addEventListener('click', () => {
+        state.users.forEach(u => { if (selectedUserIds.has(u.id)) { u.isBlocked = true; liveWrite('users', u.id, { isBlocked: true }); } });
+        addAudit('BULK_BLOCK', `${selectedUserIds.size} kullanıcı`, 'Toplu engellendi.');
+        selectedUserIds.clear(); persistState(); renderAll(); showToast('Seçili kullanıcılar engellendi.', 'warning');
+      });
+      document.getElementById('bulkUnblockBtn').addEventListener('click', () => {
+        state.users.forEach(u => { if (selectedUserIds.has(u.id)) { u.isBlocked = false; liveWrite('users', u.id, { isBlocked: false }); } });
+        addAudit('BULK_UNBLOCK', `${selectedUserIds.size} kullanıcı`, 'Toplu engel kaldırıldı.');
+        selectedUserIds.clear(); persistState(); renderAll(); showToast('Seçili kullanıcıların engeli kaldırıldı.', 'success');
+      });
+      document.getElementById('bulkDeleteBtn').addEventListener('click', () => {
+        const count = selectedUserIds.size;
+        confirmAction('Toplu Kullanıcı Silme', `${count} seçili kullanıcı kalıcı olarak silinecek.`, () => {
+          selectedUserIds.forEach(id => liveDelete('users', id));
+          state.users = state.users.filter(u => !selectedUserIds.has(u.id));
+          addAudit('BULK_DELETE', `${count} kullanıcı`, 'Toplu silindi.');
+          selectedUserIds.clear(); persistState(); renderAll(); showToast(`${count} kullanıcı silindi.`, 'success');
+        });
+      });
+
+      // Rides subtabs
+      document.querySelectorAll('.ride-subtab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activeRideTab = btn.dataset.ridetab;
+          document.querySelectorAll('.ride-subtab').forEach(b => {
+            const act = b.dataset.ridetab === activeRideTab;
+            b.className = act ? 'ride-subtab px-4 py-2 rounded-xl text-xs font-bold bg-cyan-400 text-slate-950' : 'ride-subtab px-4 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:text-white';
+          });
+          ['rides', 'bikes', 'wear', 'pairing'].forEach(p => {
+            document.getElementById(`ridePane-${p}`).classList.toggle('hidden', activeRideTab !== p);
+          });
+        });
+      });
+      document.getElementById('rideSearch').addEventListener('input', renderRidesModule);
+      document.getElementById('rideSourceFilter').addEventListener('change', renderRidesModule);
+      document.getElementById('addRideBtn').addEventListener('click', () => openRideEditor(null));
+      document.getElementById('addBikeBtn').addEventListener('click', () => {
+        openModal('Yeni Bisiklet Ekle', `
+          <div class="space-y-3">
+            <div><label class="block text-xs text-slate-400 mb-1">Model Adı</label><input id="edBikeName" placeholder="Örn: Scott Addict Gravel" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" /></div>
+            <div><label class="block text-xs text-slate-400 mb-1">Kategori</label><select id="edBikeCat" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white"><option>Gravel</option><option>Yol</option><option>MTB</option><option>Şehir</option></select></div>
+          </div>
+        `, [
+          { label: 'Vazgeç', onClick: closeModal },
+          { label: 'Ekle', className: 'px-4 py-2 rounded-xl bg-cyan-400 text-slate-950 text-xs font-bold', onClick: () => {
+            const b = { id: 'b_' + Date.now().toString().slice(-4), userId: state.users[0]?.id || 'u_01', ownerName: state.users[0]?.displayName || 'Mustafa Gökhan K.', name: document.getElementById('edBikeName').value.trim() || 'Yeni Bisiklet', category: document.getElementById('edBikeCat').value, chainKm: 0, tireKm: 0, brakeKm: 0 };
+            state.bikes.unshift(b);
+            addAudit('BIKE_CREATE', b.id, b.name);
+            persistState(); closeModal(); renderAll(); showToast('Bisiklet eklendi.', 'success');
+          }}
+        ]);
+      });
+      document.getElementById('clearExpiredCodesBtn').addEventListener('click', () => {
+        const before = (state.wearPairingCodes || []).length;
+        state.wearPairingCodes = (state.wearPairingCodes || []).filter(c => c.status !== 'expired');
+        const removed = before - state.wearPairingCodes.length;
+        addAudit('PAIRING_CLEANUP', 'wearPairingCodes', `${removed} kod temizlendi.`);
+        persistState(); renderAll(); showToast(`${removed} süresi dolmuş kod temizlendi.`, 'success');
+      });
+
+      // Add Group Ride
+      document.getElementById('addGroupRideBtn').addEventListener('click', () => {
+        openModal('Yeni Grup Sürüşü Oluştur', `
+          <div class="space-y-3">
+            <div><label class="block text-xs text-slate-400 mb-1">Grup Adı</label><input id="edGrTitle" placeholder="Örn: Kocaeli Sahil Akşam Sürüşü" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" /></div>
+            <div><label class="block text-xs text-slate-400 mb-1">Zemin</label><select id="edGrSurf" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white"><option>Asfalt</option><option>Gravel</option><option>MTB</option></select></div>
+          </div>
+        `, [
+          { label: 'Vazgeç', onClick: closeModal },
+          { label: 'Oluştur', className: 'px-4 py-2 rounded-xl bg-cyan-400 text-slate-950 text-xs font-bold', onClick: () => {
+            const g = { id: 'GR-' + Math.floor(1000 + Math.random() * 9000), title: document.getElementById('edGrTitle').value.trim() || 'Yeni Grup Sürüşü', leaderName: ADMIN_EMAIL, onlineCount: 1, totalCount: 1, surface: document.getElementById('edGrSurf').value, status: 'active', members: ['Yönetici (Lider)'] };
+            state.groupRides.unshift(g);
+            liveWrite('groupRides', g.id, g);
+            addAudit('GROUP_CREATE', g.id, g.title);
+            persistState(); closeModal(); renderAll(); showToast('Grup sürüşü oluşturuldu.', 'success');
+          }}
+        ]);
+      });
+
+      // Cleanup stale world pins
+      document.getElementById('cleanupStalePinsBtn').addEventListener('click', () => {
+        const before = state.world_active_riders.length;
+        state.world_active_riders = state.world_active_riders.filter(p => p.isLive && p.ageMin <= 15);
+        const removed = before - state.world_active_riders.length;
+        addAudit('WORLD_CLEANUP', 'world_active_riders', `${removed} eski pin temizlendi.`);
+        persistState(); renderAll(); showToast(`${removed} eski pin temizlendi.`, 'success');
+      });
+
+      // Challenges
+      document.getElementById('addChallengeBtn').addEventListener('click', () => {
+        openModal('Yeni Meydan Okuma Oluştur', `
+          <div class="space-y-3">
+            <div><label class="block text-xs text-slate-400 mb-1">Başlık</label><input id="edChTitle" placeholder="Örn: Şubat 300 km Hedefi" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" /></div>
+            <div class="grid grid-cols-2 gap-2">
+              <div><label class="block text-xs text-slate-400 mb-1">Metrik</label><select id="edChMetric" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white"><option value="distanceKm">distanceKm</option><option value="elevationM">elevationM</option><option value="rideCount">rideCount</option></select></div>
+              <div><label class="block text-xs text-slate-400 mb-1">Hedef Değer</label><input id="edChTarget" type="number" value="200" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" /></div>
+            </div>
+            <div><label class="block text-xs text-slate-400 mb-1">Bitiş Tarihi</label><input id="edChEnds" type="date" value="2027-02-28" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" /></div>
+          </div>
+        `, [
+          { label: 'Vazgeç', onClick: closeModal },
+          { label: 'Oluştur', className: 'px-4 py-2 rounded-xl bg-cyan-400 text-slate-950 text-xs font-bold', onClick: () => {
+            const ch = { id: 'ch_' + Date.now().toString().slice(-4), title: document.getElementById('edChTitle').value.trim() || 'Yeni Hedef', metric: document.getElementById('edChMetric').value, targetValue: Number(document.getElementById('edChTarget').value) || 100, participants: 0, completed: 0, active: true, endsAt: document.getElementById('edChEnds').value || '2027-02-28' };
+            state.challenges.unshift(ch);
+            liveWrite('challenges', ch.id, ch);
+            addAudit('CHALLENGE_CREATE', ch.id, ch.title);
+            persistState(); closeModal(); renderAll(); showToast('Meydan okuma oluşturuldu.', 'success');
+          }}
+        ]);
+      });
+
+      // Moderation
+      document.getElementById('ticketStatusFilter').addEventListener('change', renderModerationModule);
+      document.getElementById('addTicketBtn').addEventListener('click', () => {
+        openModal('Yeni Destek / Moderasyon Kaydı', `
+          <div class="space-y-3">
+            <div><label class="block text-xs text-slate-400 mb-1">Tür</label><select id="edTkType" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white"><option value="bug">bug</option><option value="report">report</option><option value="billing">billing</option></select></div>
+            <div><label class="block text-xs text-slate-400 mb-1">Konu</label><input id="edTkSubj" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" /></div>
+            <div><label class="block text-xs text-slate-400 mb-1">Detay</label><textarea id="edTkDet" rows="3" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white"></textarea></div>
+          </div>
+        `, [
+          { label: 'Vazgeç', onClick: closeModal },
+          { label: 'Kaydet', className: 'px-4 py-2 rounded-xl bg-cyan-400 text-slate-950 text-xs font-bold', onClick: () => {
+            const tk = { id: 'tk_' + Date.now().toString().slice(-4), type: document.getElementById('edTkType').value, userId: 'u_01', userName: 'Yönetici Kaydı', subject: document.getElementById('edTkSubj').value.trim() || 'Yeni Kayıt', detail: document.getElementById('edTkDet').value.trim(), status: 'open', createdAt: new Date().toLocaleString('tr-TR'), adminNote: '' };
+            state.support_tickets.unshift(tk);
+            liveWrite('support_tickets', tk.id, tk);
+            addAudit('TICKET_CREATE', tk.id, tk.subject);
+            persistState(); closeModal(); renderAll(); showToast('Destek kaydı eklendi.', 'success');
+          }}
+        ]);
+      });
+
+      // Notifications templates & send
+      document.getElementById('notifTarget').addEventListener('change', updateNotifReach);
+      document.querySelectorAll('.notif-tpl-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const tpls = {
+            release: ['PedalTra Yeni Sürüm Hazır!', 'Yeni arayüz iyileştirmeleri ve Wear OS performans güncellemesi için hemen güncelleyin.'],
+            weekend: ['Hafta Sonu Peloton Zamanı!', 'PedalTra World haritasında canlı sürücülere katıl, haftalık hedefini tamamla.'],
+            maint: ['Kısa Bakım Çalışması', 'Bu gece 03:00-03:15 arasında sunucu bakımı yapılacaktır. Çevrimdışı sürüş kaydınız etkilenmez.']
+          };
+          const [t, b] = tpls[btn.dataset.tpl] || ['', ''];
+          document.getElementById('notifTitle').value = t;
+          document.getElementById('notifBody').value = b;
+        });
+      });
+      document.getElementById('sendNotifBtn').addEventListener('click', () => {
+        const target = document.getElementById('notifTarget').value;
+        const title = document.getElementById('notifTitle').value.trim();
+        const body = document.getElementById('notifBody').value.trim();
+        if (!title || !body) { showToast('Başlık ve mesaj zorunludur.', 'warning'); return; }
+        const n = { id: 'n_' + Date.now().toString().slice(-5), target, title, body, sentAt: new Date().toLocaleString('tr-TR'), status: 'queued' };
+        state.admin_notifications.unshift(n);
+        liveWrite('admin_notifications', n.id, n);
+        addAudit('FCM_PUSH', target, title);
+        persistState();
+        document.getElementById('notifTitle').value = '';
+        document.getElementById('notifBody').value = '';
+        renderAll();
+        showToast(`Bildirim ${target} hedefine eklendi.`, 'success');
+      });
+
+      // Global UI version & config
+      document.querySelectorAll('.ui-version-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const cfg = state.app_config.find(x => x.id === 'global');
+          if (cfg) { cfg.activeUiVersion = btn.dataset.uiversion; renderConfig(); renderKpis(); }
+        });
+      });
+      document.getElementById('toggleMaintenanceBtn').addEventListener('click', () => {
+        const cfg = state.app_config.find(x => x.id === 'global');
+        if (cfg) { cfg.maintenanceMode = !cfg.maintenanceMode; renderConfig(); }
+      });
+      document.getElementById('saveGlobalConfigBtn').addEventListener('click', () => {
+        const cfg = state.app_config.find(x => x.id === 'global');
+        if (cfg) {
+          cfg.announcementBanner = document.getElementById('cfgBannerInput').value.trim();
+          liveWrite('app_config', 'global', cfg);
+          addAudit('CONFIG_GLOBAL', 'app_config/global', `UI=${cfg.activeUiVersion}, bakım=${cfg.maintenanceMode}`);
+          persistState(); renderAll(); showToast('app_config/global kaydedildi.', 'success');
+        }
+      });
+      document.getElementById('saveVersionConfigBtn').addEventListener('click', () => {
+        const cfg = state.app_config.find(x => x.id === 'version');
+        if (cfg) {
+          cfg.latestVersionCode = Number(document.getElementById('cfgLatestVersion').value) || 61;
+          cfg.minRequiredVersionCode = Number(document.getElementById('cfgMinVersion').value) || 58;
+          cfg.updateMessage = document.getElementById('cfgUpdateNote').value.trim();
+          liveWrite('app_config', 'version', cfg);
+          addAudit('CONFIG_VERSION', 'app_config/version', `latest=${cfg.latestVersionCode}, min=${cfg.minRequiredVersionCode}`);
+          persistState(); renderAll(); showToast('app_config/version güncellendi.', 'success');
+        }
+      });
+
+      document.getElementById('featureFlagsGrid').addEventListener('input', (e) => {
+        const inp = e.target.closest('[data-feature-limit]');
+        if (!inp) return;
+        const plansDoc = state.app_config.find(x => x.id === 'plans');
+        const feat = plansDoc?.features?.find(f => f.key === inp.dataset.featureLimit);
+        if (feat) { feat.freeLimit = inp.value; persistState(); }
+      });
+
+      document.getElementById('addFeatureMatrixBtn').addEventListener('click', () => {
+        openModal('Yeni Özellik & Plan Kuralı Ekle', `
+          <div class="space-y-3">
+            <div class="grid grid-cols-2 gap-2">
+              <div><label class="block text-xs text-slate-400 mb-1">Özellik Anahtarı (key)</label><input id="edFeatKey" placeholder="örn: liveTelemetry" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs font-mono text-cyan-300" /></div>
+              <div><label class="block text-xs text-slate-400 mb-1">Plan</label><select id="edFeatPlan" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white"><option value="pro">PRO</option><option value="free">FREE</option></select></div>
+            </div>
+            <div><label class="block text-xs text-slate-400 mb-1">Özellik Adı</label><input id="edFeatName" placeholder="Örn: Canlı Telemetri Paylaşımı" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" /></div>
+            <div><label class="block text-xs text-slate-400 mb-1">Açıklama</label><input id="edFeatDesc" placeholder="Kısa açıklama" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" /></div>
+            <div><label class="block text-xs text-slate-400 mb-1">Free Plan Limiti / Notu</label><input id="edFeatLimit" placeholder="Örn: Kilitli (Pro) veya Ayda 2 kez" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" /></div>
+          </div>
+        `, [
+          { label: 'Vazgeç', onClick: closeModal },
+          { label: 'Ekle', className: 'px-4 py-2 rounded-xl bg-cyan-400 text-slate-950 text-xs font-bold', onClick: () => {
+            const key = document.getElementById('edFeatKey').value.trim().replace(/\s+/g, '_') || ('feat_' + Date.now().toString().slice(-4));
+            const plansDoc = state.app_config.find(x => x.id === 'plans');
+            if (plansDoc) {
+              plansDoc.features = plansDoc.features || [];
+              plansDoc.features.push({
+                key,
+                name: document.getElementById('edFeatName').value.trim() || key,
+                desc: document.getElementById('edFeatDesc').value.trim(),
+                enabled: true,
+                plan: document.getElementById('edFeatPlan').value,
+                freeLimit: document.getElementById('edFeatLimit').value.trim() || 'Tam erişim'
+              });
+              addAudit('PLAN_FEATURE_ADD', key, `plan=${document.getElementById('edFeatPlan').value}`);
+              persistState(); closeModal(); renderConfig(); showToast('Yeni özellik matrise eklendi.', 'success');
+            }
+          }}
+        ]);
+      });
+
+      document.getElementById('savePlanMatrixBtn').addEventListener('click', () => {
+        const plansDoc = state.app_config.find(x => x.id === 'plans');
+        if (plansDoc) {
+          liveWrite('app_config', 'plans', plansDoc);
+          const proCount = (plansDoc.features || []).filter(f => f.enabled && f.plan === 'pro').length;
+          const freeCount = (plansDoc.features || []).filter(f => f.enabled && f.plan === 'free').length;
+          addAudit('PLAN_MATRIX_SAVE', 'app_config/plans', `${freeCount} Free, ${proCount} Pro özellik kaydedildi`);
+          persistState(); renderAll(); showToast('app_config/plans kaydedildi.', 'success');
+        }
+      });
+
+      // Explorer
+      document.getElementById('explorerCollection').addEventListener('change', () => { selectedExplorerDocId = null; renderExplorer(); });
+      document.getElementById('explorerDocFilter').addEventListener('input', renderExplorer);
+      document.getElementById('explorerFormatJsonBtn').addEventListener('click', () => {
+        try {
+          const parsed = JSON.parse(document.getElementById('explorerJsonEditor').value);
+          document.getElementById('explorerJsonEditor').value = JSON.stringify(parsed, null, 2);
+          showToast('JSON biçimlendirildi.', 'info');
+        } catch (e) { showToast('Geçersiz JSON formatı!', 'error'); }
+      });
+      document.getElementById('explorerNewDocBtn').addEventListener('click', () => {
+        const col = document.getElementById('explorerCollection').value;
+        const newId = 'doc_' + Date.now().toString().slice(-5);
+        state[col] = state[col] || [];
+        state[col].unshift({ id: newId, createdAt: new Date().toISOString() });
+        selectedExplorerDocId = newId;
+        addAudit('RAW_CREATE', `${col}/${newId}`, 'Yeni ham doküman');
+        persistState(); renderExplorer(); showToast('Yeni doküman taslağı oluşturuldu.', 'info');
+      });
+      document.getElementById('explorerSaveDocBtn').addEventListener('click', () => {
+        const col = document.getElementById('explorerCollection').value;
+        try {
+          const parsed = JSON.parse(document.getElementById('explorerJsonEditor').value);
+          const id = parsed.id || selectedExplorerDocId;
+          parsed.id = id;
+          state[col] = (state[col] || []).map(d => d.id === selectedExplorerDocId ? parsed : d);
+          liveWrite(col, id, parsed);
+          addAudit('RAW_UPDATE', `${col}/${id}`, 'JSON düzenlendi');
+          persistState(); renderAll(); showToast(`${col}/${id} kaydedildi.`, 'success');
+        } catch (e) { showToast('Geçersiz JSON formatı!', 'error'); }
+      });
+      document.getElementById('explorerDeleteDocBtn').addEventListener('click', () => {
+        const col = document.getElementById('explorerCollection').value;
+        if (!selectedExplorerDocId) return;
+        confirmAction('Dokümanı Sil', `${col}/${selectedExplorerDocId} dokümanı kalıcı olarak silinecek. Emin misiniz?`, () => {
+          state[col] = (state[col] || []).filter(d => d.id !== selectedExplorerDocId);
+          liveDelete(col, selectedExplorerDocId);
+          addAudit('RAW_DELETE', `${col}/${selectedExplorerDocId}`, 'Doküman silindi');
+          selectedExplorerDocId = null; persistState(); renderAll(); showToast('Doküman silindi.', 'success');
+        });
+      });
+
+      // Audit actions
+      document.getElementById('exportAuditCsvBtn').addEventListener('click', () => {
+        const headers = ['time','actor','action','target','detail'];
+        const rows = (state.audit_logs || []).map(l => headers.map(h => `"${String(l[h] ?? '').replace(/"/g,'""')}"`).join(','));
+        const blob = new Blob([[headers.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href = url; a.download = 'pedaltra-audit-log.csv'; a.click(); URL.revokeObjectURL(url);
+        showToast('Denetim kaydı CSV indirildi.', 'success');
+      });
+      document.getElementById('clearAuditBtn').addEventListener('click', () => {
+        confirmAction('Denetim Kaydını Temizle', 'Tüm yerel işlem geçmişi temizlenecek.', () => {
+          state.audit_logs = []; persistState(); renderAuditModule(); showToast('Denetim kaydı temizlendi.', 'info');
+        });
+      });
+
+      // Deploy checklist & Download index.html
+      document.getElementById('deployChecklist').addEventListener('change', (e) => {
+        const chk = e.target.closest('[data-deploy-step]');
+        if (!chk) return;
+        state.deployChecklistDone = state.deployChecklistDone || [false,false,false,false,false];
+        state.deployChecklistDone[Number(chk.dataset.deployStep)] = chk.checked;
+        persistState(); renderDeployChecklist();
+      });
+      document.getElementById('downloadIndexHtmlBtn').addEventListener('click', () => {
+        const html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+        const blob = new Blob([html], { type: 'text/html;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href = url; a.download = 'index.html'; a.click(); URL.revokeObjectURL(url);
+        showToast('index.html GitHub Pages için indirildi.', 'success');
+      });
+
+      // Backup Export / Import & CSV
+      document.getElementById('exportJsonBtn').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href = url; a.download = `pedaltra-erp-backup-${new Date().toISOString().slice(0,10)}.json`; a.click(); URL.revokeObjectURL(url);
+        showToast('JSON yedeği indirildi.', 'success');
+      });
+      document.getElementById('exportUsersCsvBtn').addEventListener('click', () => {
+        const headers = ['id','displayName','email','subscriptionTier','subscriptionPlan','lang','appVersion','totalKm','isBlocked'];
+        const rows = state.users.map(u => headers.map(h => `"${String(u[h] ?? '').replace(/"/g,'""')}"`).join(','));
+        const blob = new Blob([[headers.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href = url; a.download = `pedaltra-users-${new Date().toISOString().slice(0,10)}.csv`; a.click(); URL.revokeObjectURL(url);
+        showToast('Kullanıcı CSV dosyası indirildi.', 'success');
+      });
+      document.getElementById('importJsonInput').addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result));
+            if (parsed.users && Array.isArray(parsed.users)) {
+              state = { ...buildSeedState(), ...parsed };
+              addAudit('BACKUP_IMPORT', file.name, 'JSON yedeği içe aktarıldı');
+              persistState(); renderAll(); showToast('Yedek dosyası içe aktarıldı.', 'success');
+            } else showToast('Geçersiz PedalTra yedek dosyası.', 'error');
+          } catch (err) { showToast('JSON okunamadı.', 'error'); }
+        };
+        reader.readAsText(file); e.target.value = '';
+      });
+      document.getElementById('refreshDataBtn').addEventListener('click', () => {
+        if (isLiveMode) syncFromLiveFirestore();
+        else { renderAll(); showToast('Demo verileri yenilendi.', 'info'); }
+      });
+
+      // Copy Firestore rules
+      document.getElementById('copyRulesBtn').addEventListener('click', async () => {
+        const text = document.getElementById('rulesSnippet').textContent;
+        try { await navigator.clipboard.writeText(text); showToast('Firestore kuralları kopyalandı.', 'success'); }
+        catch (e) {
+          const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+          showToast('Firestore kuralları kopyalandı.', 'success');
+        }
+      });
+
+      // Delegated actions across entire app
+      document.body.addEventListener('click', (e) => {
+        const alertBtn = e.target.closest('[data-alert-view]');
+        if (alertBtn) { closeModal(); switchView(alertBtn.dataset.alertView); return; }
+
+        const btn = e.target.closest('[data-act]');
+        if (!btn) return;
+        const act = btn.dataset.act;
+        const id = btn.dataset.id;
+
+        if (act === 'inspect-user') {
+          const u = state.users.find(x => x.id === id);
+          if (u) openUserInspector(u);
+        } else if (act === 'edit-user') {
+          const u = state.users.find(x => x.id === id);
+          if (u) openUserEditor(u);
+        } else if (act === 'toggle-block') {
+          const u = state.users.find(x => x.id === id);
+          if (u) {
+            u.isBlocked = !u.isBlocked;
+            liveWrite('users', u.id, { isBlocked: u.isBlocked });
+            addAudit(u.isBlocked ? 'USER_BLOCK' : 'USER_UNBLOCK', u.id, u.displayName);
+            persistState(); renderAll();
+            showToast(u.isBlocked ? `${u.displayName} engellendi.` : `${u.displayName} engeli kaldırıldı.`, 'warning');
+          }
+        } else if (act === 'delete-user') {
+          const u = state.users.find(x => x.id === id);
+          if (u) confirmAction('Kullanıcıyı Sil', `${u.displayName} (${u.email}) kaydı silinecek. Devam edilsin mi?`, () => {
+            state.users = state.users.filter(x => x.id !== id);
+            liveDelete('users', id);
+            addAudit('USER_DELETE', id, u.displayName);
+            persistState(); renderAll(); showToast('Kullanıcı silindi.', 'success');
+          });
+        } else if (act === 'extend-sub') {
+          const u = state.users.find(x => x.id === id);
+          if (u) {
+            const d = new Date(u.subscriptionExpiresAt && u.subscriptionExpiresAt !== '-' ? u.subscriptionExpiresAt : Date.now());
+            d.setDate(d.getDate() + 30);
+            u.subscriptionExpiresAt = d.toISOString().slice(0, 10);
+            liveWrite('users', u.id, { subscriptionExpiresAt: u.subscriptionExpiresAt });
+            addAudit('SUB_EXTEND', u.id, `+30 gün → ${u.subscriptionExpiresAt}`);
+            persistState(); renderAll(); showToast(`${u.displayName} aboneliği +30 gün uzatıldı.`, 'success');
+          }
+        } else if (act === 'downgrade-sub') {
+          const u = state.users.find(x => x.id === id);
+          if (u) {
+            u.subscriptionTier = 'free'; u.subscriptionPlan = 'none'; u.subscriptionExpiresAt = '-';
+            liveWrite('users', u.id, { subscriptionTier: 'free', subscriptionPlan: 'none' });
+            addAudit('SUB_DOWNGRADE', u.id, 'Free pakete geçirildi');
+            persistState(); renderAll(); showToast(`${u.displayName} Free pakete geçirildi.`, 'warning');
+          }
+        } else if (act === 'edit-ride') {
+          const r = state.rides.find(x => x.id === id);
+          if (r) openRideEditor(r);
+        } else if (act === 'delete-ride') {
+          confirmAction('Sürüşü Sil', `${id} numaralı sürüş kaydı silinecek.`, () => {
+            state.rides = state.rides.filter(x => x.id !== id);
+            liveDelete('rides', id);
+            addAudit('RIDE_DELETE', id, 'Sürüş silindi');
+            persistState(); renderAll(); showToast('Sürüş silindi.', 'success');
+          });
+        } else if (act === 'reset-bike') {
+          const b = state.bikes.find(x => x.id === id);
+          if (b) {
+            b.chainKm = 0; b.tireKm = 0; b.brakeKm = 0;
+            addAudit('BIKE_RESET', b.id, `${b.name} bakım sıfırlandı`);
+            persistState(); renderRidesModule(); showToast(`${b.name} bakım sayaçları sıfırlandı.`, 'success');
+          }
+        } else if (act === 'delete-bike') {
+          confirmAction('Bisikleti Sil', 'Seçili bisiklet sanal garajdan silinecek.', () => {
+            state.bikes = state.bikes.filter(x => x.id !== id);
+            addAudit('BIKE_DELETE', id, 'Bisiklet silindi');
+            persistState(); renderAll(); showToast('Bisiklet silindi.', 'success');
+          });
+        } else if (act === 'toggle-wear-sync') {
+          const w = state.wear_rides.find(x => x.id === id);
+          if (w) {
+            w.syncedToPhone = !w.syncedToPhone;
+            addAudit('WEAR_SYNC', w.id, `syncedToPhone=${w.syncedToPhone}`);
+            persistState(); renderAll(); showToast(`syncedToPhone: ${w.syncedToPhone}`, 'info');
+          }
+        } else if (act === 'delete-pairing') {
+          state.wearPairingCodes = (state.wearPairingCodes || []).filter(c => c.id !== id);
+          liveDelete('wearPairingCodes', id);
+          addAudit('PAIRING_DELETE', id, 'Eşleştirme kodu silindi');
+          persistState(); renderAll(); showToast('Eşleştirme kodu silindi.', 'info');
+        } else if (act === 'inspect-group') {
+          const g = state.groupRides.find(x => x.id === id);
+          if (g) openModal(`Grup Üyeleri — ${g.title} (${g.id})`, `
+            <div class="space-y-2">
+              <div class="text-xs text-slate-400">Firestore yolu: <span class="font-mono text-cyan-300">group_rides/${escapeHtml(g.id)}/members/{uid}</span></div>
+              ${(g.members || ['Lider']).map(m => `<div class="p-2.5 rounded-xl bg-slate-950/70 border border-slate-800 text-xs text-white flex items-center justify-between"><span>${escapeHtml(m)}</span><span class="text-emerald-400">● Çevrimiçi</span></div>`).join('')}
+            </div>
+          `, [{ label: 'Kapat', onClick: closeModal }]);
+        } else if (act === 'delete-group') {
+          confirmAction('Grup Sürüşünü Sil', `${id} grup sürüşü sonlandırılıp silinecek.`, () => {
+            state.groupRides = state.groupRides.filter(x => x.id !== id);
+            liveDelete('groupRides', id);
+            addAudit('GROUP_DELETE', id, 'Grup sürüşü silindi');
+            persistState(); renderAll(); showToast('Grup sürüşü silindi.', 'success');
+          });
+        } else if (act === 'delete-voice') {
+          state.voiceRooms = state.voiceRooms.filter(x => x.id !== id);
+          liveDelete('voiceRooms', id);
+          addAudit('VOICE_CLOSE', id, 'Telsiz odası kapatıldı');
+          persistState(); renderAll(); showToast('Telsiz odası kapatıldı.', 'info');
+        } else if (act === 'delete-pin') {
+          state.world_active_riders = state.world_active_riders.filter(x => x.id !== id);
+          liveDelete('world_active_riders', id);
+          addAudit('PIN_DELETE', id, 'World pini silindi');
+          persistState(); renderAll(); showToast('Canlı pin silindi.', 'success');
+        } else if (act === 'toggle-challenge') {
+          const ch = state.challenges.find(x => x.id === id);
+          if (ch) {
+            ch.active = !ch.active;
+            liveWrite('challenges', ch.id, { active: ch.active });
+            addAudit('CHALLENGE_TOGGLE', ch.id, `${ch.title} active=${ch.active}`);
+            persistState(); renderChallengesModule(); showToast('Meydan okuma durumu güncellendi.', 'info');
+          }
+        } else if (act === 'delete-challenge') {
+          state.challenges = state.challenges.filter(x => x.id !== id);
+          liveDelete('challenges', id);
+          addAudit('CHALLENGE_DELETE', id, 'Meydan okuma silindi');
+          persistState(); renderAll(); showToast('Meydan okuma silindi.', 'success');
+        } else if (act === 'resolve-ticket') {
+          const tk = state.support_tickets.find(x => x.id === id);
+          if (tk) {
+            tk.status = 'resolved';
+            liveWrite('support_tickets', tk.id, { status: 'resolved' });
+            addAudit('TICKET_RESOLVE', tk.id, tk.subject);
+            persistState(); renderAll(); showToast('Talep çözüldü olarak işaretlendi.', 'success');
+          }
+        } else if (act === 'delete-ticket') {
+          state.support_tickets = state.support_tickets.filter(x => x.id !== id);
+          liveDelete('support_tickets', id);
+          addAudit('TICKET_DELETE', id, 'Destek kaydı silindi');
+          persistState(); renderAll(); showToast('Kayıt silindi.', 'info');
+        } else if (act === 'toggle-flag') {
+          const plansDoc = state.app_config.find(x => x.id === 'plans');
+          const feat = plansDoc?.features?.find(f => f.key === id);
+          if (feat) {
+            feat.enabled = !feat.enabled;
+            const cfg = state.app_config.find(x => x.id === 'global');
+            if (cfg) { cfg.featureFlags = cfg.featureFlags || {}; cfg.featureFlags[id] = feat.enabled; }
+            liveWrite('app_config', 'plans', plansDoc);
+            addAudit('FEATURE_FLAG', id, `durum=${feat.enabled ? 'açık' : 'kapalı'}`);
+            persistState(); renderConfig(); showToast(`${feat.name}: ${feat.enabled ? 'Açık' : 'Kapalı'}`, 'info');
+          }
+        } else if (act === 'set-feature-plan') {
+          const nextPlan = btn.dataset.plan;
+          const plansDoc = state.app_config.find(x => x.id === 'plans');
+          const feat = plansDoc?.features?.find(f => f.key === id);
+          if (feat && nextPlan && feat.plan !== nextPlan) {
+            feat.plan = nextPlan;
+            if (nextPlan === 'free' && feat.freeLimit === 'Kilitli (Pro)') feat.freeLimit = 'Tam erişim';
+            if (nextPlan === 'pro' && feat.freeLimit === 'Tam erişim') feat.freeLimit = 'Kilitli (Pro)';
+            liveWrite('app_config', 'plans', plansDoc);
+            addAudit('FEATURE_PLAN_CHANGE', id, `${feat.name} → ${nextPlan.toUpperCase()}`);
+            persistState(); renderConfig(); showToast(`${feat.name} artık ${nextPlan.toUpperCase()} planında.`, 'success');
+          }
+        } else if (act === 'delete-feature-plan') {
+          const plansDoc = state.app_config.find(x => x.id === 'plans');
+          if (plansDoc) {
+            plansDoc.features = (plansDoc.features || []).filter(f => f.key !== id);
+            liveWrite('app_config', 'plans', plansDoc);
+            addAudit('PLAN_FEATURE_DELETE', id, 'Özellik matristen kaldırıldı');
+            persistState(); renderConfig(); showToast('Özellik kaldırıldı.', 'info');
+          }
+        } else if (act === 'delete-notif') {
+          state.admin_notifications = state.admin_notifications.filter(x => x.id !== id);
+          liveDelete('admin_notifications', id);
+          addAudit('NOTIF_DELETE', id, 'Bildirim kaydı silindi');
+          persistState(); renderNotifications(); showToast('Bildirim kaydı silindi.', 'info');
+        } else if (act === 'select-doc') {
+          selectedExplorerDocId = id;
+          renderExplorer();
+        }
+      });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      bindEvents();
+      refreshIcons();
+    });
+  </script>
+</body>
+</html>
